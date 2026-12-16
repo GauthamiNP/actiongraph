@@ -97,14 +97,28 @@ def _http_post_json(url: str, body: dict, timeout: float) -> dict:
         return json.loads(r.read())
 
 
-def ollama_available(host: str = OLLAMA_HOST) -> bool:
+def ollama_models(host: str = OLLAMA_HOST) -> Optional[List[str]]:
+    """Names of pulled models, or None if Ollama isn't reachable."""
+    import json
     import urllib.request
 
     try:
-        with urllib.request.urlopen(f"{host}/api/tags", timeout=0.5) as r:
-            return r.status == 200
+        with urllib.request.urlopen(f"{host}/api/tags", timeout=1) as r:
+            return [m.get("name", "") for m in json.loads(r.read()).get("models", [])]
     except Exception:
+        return None
+
+
+def _has_model(models: List[str], model: str) -> bool:
+    want = model if ":" in model else model + ":latest"
+    return any(m == want or m == model for m in models)
+
+
+def ollama_available(host: str = OLLAMA_HOST, model: Optional[str] = None) -> bool:
+    models = ollama_models(host)
+    if models is None:
         return False
+    return model is None or _has_model(models, model)
 
 
 class OllamaExtractor:
@@ -122,6 +136,8 @@ class OllamaExtractor:
         self.name = f"ollama:{model}:{PROMPT_VERSION}"
 
     def extract(self, utts: List[Utterance], ctx: MeetingContext) -> MeetingExtraction:
+        import urllib.error
+
         from pydantic import ValidationError
 
         user = build_user_prompt(
@@ -141,6 +157,11 @@ class OllamaExtractor:
         for _ in range(self.retries + 1):
             try:
                 resp = self.post(f"{self.host}/api/chat", body, self.timeout)
+            except urllib.error.HTTPError as e:
+                if e.code == 404:
+                    raise ExtractionError(f"Ollama model '{self.model}' is not pulled. "
+                                          f"Run `ollama pull {self.model}`, or use --extractor baseline.") from e
+                raise ExtractionError(f"Ollama returned HTTP {e.code}: {e.read().decode(errors='replace')[:300]}") from e
             except OSError as e:
                 raise ExtractionError(
                     f"Could not reach Ollama at {self.host}. Is it running (`ollama serve`) and is "
@@ -373,8 +394,14 @@ EXTRACTOR_CHOICES = ["baseline", "ollama", *PRESETS, "claude"]
 
 
 def _auto_kind() -> str:
-    if ollama_available():
-        return "ollama"
+    import sys
+
+    models = ollama_models()
+    if models is not None:
+        if _has_model(models, OLLAMA_MODEL):
+            return "ollama"
+        print(f"warning: Ollama is running but model '{OLLAMA_MODEL}' is not pulled "
+              f"(run `ollama pull {OLLAMA_MODEL}`); using another extractor.", file=sys.stderr)
     for name, p in PRESETS.items():
         if os.environ.get(p["key_env"]):
             return name

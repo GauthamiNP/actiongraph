@@ -182,3 +182,16 @@ def test_openai_compat_needs_key(monkeypatch):
     monkeypatch.delenv("GEMINI_API_KEY", raising=False)
     with pytest.raises(ExtractionError, match="GEMINI_API_KEY"):
         OpenAICompatExtractor("gemini")
+
+
+def test_auto_falls_back_when_ollama_model_missing(monkeypatch, capsys):
+    import actiongraph.extractor as ex
+    monkeypatch.delenv("ACTIONGRAPH_EXTRACTOR", raising=False)
+    for k in ("GROQ_API_KEY", "GEMINI_API_KEY", "OPENROUTER_API_KEY", "ANTHROPIC_API_KEY"):
+        monkeypatch.delenv(k, raising=False)
+    monkeypatch.setattr(ex, "ollama_models", lambda host=None: ["qwen3:4b"])
+    monkeypatch.setattr(ex, "_has_credentials", lambda: False)
+    assert ex.get_extractor().name == "baseline-rules"
+    assert "not pulled" in capsys.readouterr().err
+    monkeypatch.setattr(ex, "ollama_models", lambda host=None: ["qwen3:8b"])
+    assert ex.get_extractor().name.startswith("ollama:")

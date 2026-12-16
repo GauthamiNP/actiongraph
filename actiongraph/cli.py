@@ -64,5 +64,16 @@ def main(argv=None):
             print(f"#{a['id']} due {a['deadline']} [{a['owner'] or 'unassigned'}] {a['action']}")
 
 
+def run(argv=None):
+    import sys
+
+    from .extractor import ExtractionError
+    try:
+        main(argv)
+    except (ExtractionError, ValueError) as e:
+        print(f"error: {e}", file=sys.stderr)
+        sys.exit(1)
+
+
 if __name__ == "__main__":
-    main()
+    run()

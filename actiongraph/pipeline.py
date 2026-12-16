@@ -6,6 +6,7 @@ from datetime import date
 from typing import List, Optional, Union
 
 from .extractor import (Extractor, MeetingContext, evidence_grounded, get_extractor, score_action)
+from .speakers import is_generic, name_speakers
 from .store import Store
 from .transcript import Utterance, parse_text, participants
 
@@ -19,6 +20,8 @@ def process_meeting(store: Store, transcript: Union[str, List[Utterance]], title
     utts = parse_text(transcript) if isinstance(transcript, str) else transcript
     if not utts:
         raise ValueError("Transcript is empty or could not be parsed.")
+    if any(is_generic(u.speaker) for u in utts):
+        name_speakers(utts)  # "Speaker 2" -> "Priya" where the conversation makes it clear
     extractor = extractor or get_extractor()
 
     carried = store.open_actions_for_series(series, meeting_date)

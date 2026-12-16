@@ -158,3 +158,27 @@ def test_ollama_unreachable_message():
 
     with pytest.raises(ExtractionError, match="ollama pull"):
         OllamaExtractor(post=post).extract(parse_text(T1), MeetingContext("W", date(2026, 12, 1)))
+
+
+def test_openai_compat_falls_back_to_json_mode():
+    from actiongraph.extractor import OpenAICompatExtractor
+    calls = []
+
+    def post(url, body, timeout):
+        calls.append(body)
+        if body["response_format"]["type"] == "json_schema":
+            return {"error": {"status": 400, "message": "json_schema not supported"}}
+        return {"choices": [{"finish_reason": "stop", "message": {"content": _payload()}}]}
+
+    ex = OpenAICompatExtractor("groq", api_key="k", post=post)
+    res = ex.extract(parse_text(T1), MeetingContext("W", date(2026, 12, 1)))
+    assert res.action_items[0].owner == "Priya"
+    assert [c["response_format"]["type"] for c in calls] == ["json_schema", "json_object"]
+    assert "JSON schema" in calls[1]["messages"][1]["content"]
+
+
+def test_openai_compat_needs_key(monkeypatch):
+    from actiongraph.extractor import OpenAICompatExtractor
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    with pytest.raises(ExtractionError, match="GEMINI_API_KEY"):
+        OpenAICompatExtractor("gemini")

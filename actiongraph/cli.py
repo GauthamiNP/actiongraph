@@ -8,7 +8,7 @@ import os
 import re
 from datetime import date
 
-from .extractor import get_extractor
+from .extractor import EXTRACTOR_CHOICES, get_extractor
 from .pipeline import process_meeting
 from .store import Store
 from .transcript import parse_text
@@ -29,11 +29,11 @@ def main(argv=None):
     ing = sub.add_parser("ingest", help="process transcript/audio files in date order")
     ing.add_argument("files", nargs="+")
     ing.add_argument("--series", default="default")
-    ing.add_argument("--extractor", choices=["claude", "ollama", "baseline"])
+    ing.add_argument("--extractor", choices=EXTRACTOR_CHOICES)
 
     ex = sub.add_parser("extract", help="print structured extraction for one file without storing")
     ex.add_argument("file")
-    ex.add_argument("--extractor", choices=["claude", "ollama", "baseline"])
+    ex.add_argument("--extractor", choices=EXTRACTOR_CHOICES)
 
     sub.add_parser("overdue")
     args = ap.parse_args(argv)

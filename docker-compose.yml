@@ -1,0 +1,31 @@
+# docker compose up            -> dashboard on :8501, API on :8000, using Ollama running natively on your Mac
+# docker compose --profile ollama up   -> also runs Ollama in a container (CPU only, slower on a Mac)
+services:
+  dashboard:
+    build: .
+    ports: ["8501:8501"]
+    volumes: ["actiongraph-data:/app/data"]
+    env_file: [{path: .env, required: false}]
+    environment:
+      OLLAMA_HOST: ${OLLAMA_HOST:-http://host.docker.internal:11434}
+    extra_hosts: ["host.docker.internal:host-gateway"]
+
+  api:
+    build: .
+    command: uvicorn actiongraph.api:app --host 0.0.0.0 --port 8000
+    ports: ["8000:8000"]
+    volumes: ["actiongraph-data:/app/data"]
+    env_file: [{path: .env, required: false}]
+    environment:
+      OLLAMA_HOST: ${OLLAMA_HOST:-http://host.docker.internal:11434}
+    extra_hosts: ["host.docker.internal:host-gateway"]
+
+  ollama:
+    image: ollama/ollama:latest
+    profiles: [ollama]
+    ports: ["11434:11434"]
+    volumes: ["ollama-models:/root/.ollama"]
+
+volumes:
+  actiongraph-data:
+  ollama-models:

@@ -157,6 +157,97 @@ class OllamaExtractor:
         raise ExtractionError(f"Ollama returned output that does not match the schema: {last_err}")
 
 
+# --------------------------------------------------------------------------- Free hosted APIs (OpenAI-compatible)
+
+# Free tiers that speak the OpenAI chat-completions protocol. Model names change often;
+# override with ACTIONGRAPH_API_MODEL.
+PRESETS = {
+    "groq": {"base_url": "https://api.groq.com/openai/v1", "key_env": "GROQ_API_KEY",
+             "model": "openai/gpt-oss-20b"},
+    "gemini": {"base_url": "https://generativelanguage.googleapis.com/v1beta/openai", "key_env": "GEMINI_API_KEY",
+               "model": "gemini-2.5-flash"},
+    "openrouter": {"base_url": "https://openrouter.ai/api/v1", "key_env": "OPENROUTER_API_KEY",
+                   "model": "meta-llama/llama-3.3-70b-instruct:free"},
+}
+
+
+class OpenAICompatExtractor:
+    """Extractor for free hosted models (Groq, Google Gemini, OpenRouter free models).
+
+    Sends the MeetingExtraction schema as `response_format: json_schema` (strict). If a
+    provider rejects that, falls back to JSON mode with the schema in the prompt. Either
+    way the reply is validated against the Pydantic schema and retried once if invalid.
+    """
+
+    def __init__(self, provider: str, model: Optional[str] = None, api_key: Optional[str] = None,
+                 base_url: Optional[str] = None, post=None, timeout: float = 300, retries: int = 1):
+        if provider not in PRESETS:
+            raise ValueError(f"Unknown provider {provider!r}; choose from {sorted(PRESETS)}")
+        p = PRESETS[provider]
+        self.provider = provider
+        self.base_url = (base_url or os.environ.get("ACTIONGRAPH_API_BASE_URL") or p["base_url"]).rstrip("/")
+        self.model = model or os.environ.get("ACTIONGRAPH_API_MODEL") or p["model"]
+        self.api_key = api_key or os.environ.get(p["key_env"])
+        if not self.api_key:
+            raise ExtractionError(f"Set {p['key_env']} (free key) to use the {provider} extractor.")
+        self.post = post or self._post
+        self.timeout, self.retries = timeout, retries
+        self.schema = MeetingExtraction.model_json_schema()
+        self.name = f"{provider}:{self.model}:{PROMPT_VERSION}"
+
+    def _post(self, url: str, body: dict, timeout: float) -> dict:
+        import json
+        import urllib.error
+        import urllib.request
+
+        req = urllib.request.Request(url, data=json.dumps(body).encode(), headers={
+            "Content-Type": "application/json", "Authorization": f"Bearer {self.api_key}"})
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                return json.loads(r.read())
+        except urllib.error.HTTPError as e:
+            return {"error": {"status": e.code, "message": e.read().decode(errors="replace")[:500]}}
+
+    def extract(self, utts: List[Utterance], ctx: MeetingContext) -> MeetingExtraction:
+        import json
+        from pydantic import ValidationError
+
+        user = build_user_prompt(
+            render_numbered(utts), ctx.title, ctx.meeting_date.isoformat(),
+            ctx.meeting_date.strftime("%A"), participants(utts), ctx.open_actions,
+        )
+        strict_fmt = {"type": "json_schema",
+                      "json_schema": {"name": "MeetingExtraction", "strict": True, "schema": self.schema}}
+        json_mode_note = ("\n\nReply with a single JSON object that matches this JSON schema:\n"
+                          + json.dumps(self.schema))
+        modes = [(strict_fmt, ""), ({"type": "json_object"}, json_mode_note)]
+        last_err: object = None
+        for fmt, extra in modes:
+            for _ in range(self.retries + 1):
+                body = {"model": self.model, "temperature": 0, "response_format": fmt,
+                        "messages": [{"role": "system", "content": SYSTEM_PROMPT},
+                                     {"role": "user", "content": user + extra}]}
+                resp = self.post(f"{self.base_url}/chat/completions", body, self.timeout)
+                if "error" in resp:
+                    err = resp["error"]
+                    status = err.get("status") if isinstance(err, dict) else None
+                    last_err = err
+                    if status in (401, 403):
+                        raise ExtractionError(f"{self.provider} rejected the API key: {err}")
+                    if status == 429:
+                        raise ExtractionError(f"{self.provider} free-tier rate limit hit; wait a minute. {err}")
+                    break  # schema mode unsupported or other error: try the next mode
+                choice = resp["choices"][0]
+                if choice.get("finish_reason") == "length":
+                    last_err = "output cut off (finish_reason=length)"
+                    continue
+                try:
+                    return MeetingExtraction.model_validate_json(choice["message"]["content"] or "")
+                except (ValidationError, KeyError, TypeError) as e:
+                    last_err = e
+        raise ExtractionError(f"{self.provider} did not return valid structured output: {last_err}")
+
+
 # --------------------------------------------------------------------------- Baseline
 
 _FIRST_PERSON = re.compile(
@@ -261,11 +352,30 @@ def _has_credentials() -> bool:
 
 
 def get_extractor(kind: Optional[str] = None) -> Extractor:
-    """claude | ollama | baseline. Auto: Claude if credentials exist, else Ollama if running, else baseline."""
-    kind = kind or os.environ.get("ACTIONGRAPH_EXTRACTOR") or (
-        "claude" if _has_credentials() else "ollama" if ollama_available() else "baseline")
+    """baseline | ollama | groq | gemini | openrouter | claude.
+
+    Auto (free options first): Ollama if running, else a free hosted API whose key is set,
+    else Claude if Anthropic credentials exist, else the rule-based baseline.
+    """
+    kind = kind or os.environ.get("ACTIONGRAPH_EXTRACTOR") or _auto_kind()
     if kind == "baseline":
         return BaselineExtractor()
     if kind == "ollama":
         return OllamaExtractor()
-    return ClaudeExtractor()
+    if kind in PRESETS:
+        return OpenAICompatExtractor(kind)
+    if kind == "claude":
+        return ClaudeExtractor()
+    raise ValueError(f"Unknown extractor {kind!r}")
+
+
+EXTRACTOR_CHOICES = ["baseline", "ollama", *PRESETS, "claude"]
+
+
+def _auto_kind() -> str:
+    if ollama_available():
+        return "ollama"
+    for name, p in PRESETS.items():
+        if os.environ.get(p["key_env"]):
+            return name
+    return "claude" if _has_credentials() else "baseline"

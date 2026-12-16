@@ -1,0 +1,8 @@
+# Runtime deps for hosting the dashboard (e.g. Streamlit Community Cloud). Mirrors pyproject.toml.
+anthropic>=2.22
+pydantic>=2.6
+fastapi>=0.110
+uvicorn>=0.29
+python-multipart>=0.0.9
+streamlit>=1.40
+pandas>=2.0

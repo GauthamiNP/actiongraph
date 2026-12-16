@@ -37,7 +37,7 @@ from datetime import date
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from actiongraph.evidence import ground_quote  # noqa: E402
-from actiongraph.extractor import MeetingContext, get_extractor, score_action  # noqa: E402
+from actiongraph.extractor import EXTRACTOR_CHOICES, MeetingContext, get_extractor, score_action  # noqa: E402
 from actiongraph.transcript import parse_text, participants  # noqa: E402
 
 DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
@@ -167,7 +167,7 @@ def fmt(r: dict) -> str:
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--extractor", choices=["claude", "ollama", "baseline"], default=None)
+    ap.add_argument("--extractor", choices=EXTRACTOR_CHOICES, default=None)
     ap.add_argument("--strict-owner", action="store_true")
     ap.add_argument("--out")
     ap.add_argument("-v", "--verbose", action="store_true")

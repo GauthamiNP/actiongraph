@@ -78,6 +78,24 @@ with st.sidebar:
         except (ExtractionError, ValueError, RuntimeError) as e:
             st.error(str(e))
     st.caption(f"Extractor: `{get_extractor().name}`")
+    if not store.meetings():
+        st.divider()
+        st.caption("Empty dashboard? Load the sample meetings to try it out.")
+        if st.button("Load sample meetings"):
+            import glob
+            import re
+            data = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "eval", "data")
+            ex = get_extractor()
+            with st.spinner(f"Processing 8 sample meetings with {ex.name}…"):
+                for f in sorted(glob.glob(os.path.join(data, "*.txt"))):
+                    d = date.fromisoformat(os.path.basename(f)[:10])
+                    name = re.sub(r"[_-]+", " ", os.path.basename(f)[11:-4])
+                    try:
+                        process_meeting(store, open(f, encoding="utf-8").read(), name, d, name, ex)
+                    except (ExtractionError, ValueError, RuntimeError) as e:
+                        st.error(f"{name}: {e}")
+                        break
+            st.rerun()
 
 # ------------------------------------------------------------------ data
 meetings = store.meetings()
@@ -160,6 +178,15 @@ with tabs[2]:
             full = store.meeting(m["id"])
             st.write(full["summary"])
             st.caption("Participants: " + ", ".join(full["participants"]) + f" · extractor `{full['extractor']}`")
+            generic = [p for p in full["participants"] if p.lower().startswith(("speaker", "unknown"))]
+            if generic:
+                st.caption("Some speakers could not be named automatically. Rename them here:")
+                rc = st.columns([2, 2, 1])
+                old = rc[0].selectbox("Speaker", generic, key=f"old{m['id']}")
+                new = rc[1].text_input("Real name", key=f"new{m['id']}")
+                if rc[2].button("Rename", key=f"ren{m['id']}") and new.strip():
+                    store.rename_speaker(m["id"], old, new.strip())
+                    st.rerun()
             if full["action_updates"]:
                 st.markdown("**Carried-over actions updated in this meeting**")
                 for u in full["action_updates"]:

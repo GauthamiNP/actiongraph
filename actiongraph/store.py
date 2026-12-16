@@ -132,6 +132,21 @@ class Store:
         self.conn.execute(sql + " WHERE id=?", ["approved" if approve else "rejected", _now(), *params, action_id])
         self.conn.commit()
 
+    def rename_speaker(self, meeting_id: int, old: str, new: str) -> None:
+        """Replace a speaker label (e.g. 'Speaker 2') with a real name across one meeting."""
+        m = self._rows("SELECT transcript, participants FROM meetings WHERE id=?", (meeting_id,))[0]
+        tr = [{**u, "speaker": new if u["speaker"] == old else u["speaker"]} for u in m["transcript"]]
+        parts = list(dict.fromkeys(new if p == old else p for p in m["participants"]))
+        self.conn.execute("UPDATE meetings SET transcript=?, participants=? WHERE id=?",
+                          (json.dumps(tr), json.dumps(parts), meeting_id))
+        for t in ("actions", "decisions", "blockers", "follow_ups"):
+            for r in self._rows(f"SELECT id, evidence FROM {t} WHERE meeting_id=?", (meeting_id,)):
+                ev = [{**e, "speaker": new if e["speaker"] == old else e["speaker"]} for e in r["evidence"]]
+                self.conn.execute(f"UPDATE {t} SET evidence=? WHERE id=?", (json.dumps(ev), r["id"]))
+        self.conn.execute("UPDATE actions SET owner=? WHERE meeting_id=? AND owner=?", (new, meeting_id, old))
+        self.conn.execute("UPDATE decisions SET made_by=? WHERE meeting_id=? AND made_by=?", (new, meeting_id, old))
+        self.conn.commit()
+
     def commit(self) -> None:
         self.conn.commit()
 

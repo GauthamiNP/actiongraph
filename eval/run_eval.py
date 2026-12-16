@@ -167,7 +167,7 @@ def fmt(r: dict) -> str:
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--extractor", choices=["claude", "baseline"], default=None)
+    ap.add_argument("--extractor", choices=["claude", "ollama", "baseline"], default=None)
     ap.add_argument("--strict-owner", action="store_true")
     ap.add_argument("--out")
     ap.add_argument("-v", "--verbose", action="store_true")

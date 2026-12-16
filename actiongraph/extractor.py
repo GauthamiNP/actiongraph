@@ -81,6 +81,82 @@ class ClaudeExtractor:
         return MeetingExtraction.model_validate_json(text)
 
 
+# --------------------------------------------------------------------------- Ollama (free, local)
+
+OLLAMA_HOST = os.environ.get("OLLAMA_HOST", "http://localhost:11434").rstrip("/")
+OLLAMA_MODEL = os.environ.get("ACTIONGRAPH_OLLAMA_MODEL", "qwen3:8b")
+OLLAMA_NUM_CTX = int(os.environ.get("ACTIONGRAPH_OLLAMA_NUM_CTX", "16384"))
+
+
+def _http_post_json(url: str, body: dict, timeout: float) -> dict:
+    import json
+    import urllib.request
+
+    req = urllib.request.Request(url, data=json.dumps(body).encode(), headers={"Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return json.loads(r.read())
+
+
+def ollama_available(host: str = OLLAMA_HOST) -> bool:
+    import urllib.request
+
+    try:
+        with urllib.request.urlopen(f"{host}/api/tags", timeout=0.5) as r:
+            return r.status == 200
+    except Exception:
+        return False
+
+
+class OllamaExtractor:
+    """Runs a local open model through Ollama. Free; nothing leaves your machine.
+
+    Uses Ollama's structured outputs: the JSON schema goes in the `format` field, so
+    generation is constrained to valid MeetingExtraction JSON (same as the Claude path).
+    """
+
+    def __init__(self, model: str = OLLAMA_MODEL, host: str = OLLAMA_HOST, num_ctx: int = OLLAMA_NUM_CTX,
+                 timeout: float = 900, post=None, retries: int = 1):
+        self.model, self.host, self.num_ctx, self.timeout, self.retries = model, host, num_ctx, timeout, retries
+        self.post = post or _http_post_json
+        self.schema = MeetingExtraction.model_json_schema()
+        self.name = f"ollama:{model}:{PROMPT_VERSION}"
+
+    def extract(self, utts: List[Utterance], ctx: MeetingContext) -> MeetingExtraction:
+        from pydantic import ValidationError
+
+        user = build_user_prompt(
+            render_numbered(utts), ctx.title, ctx.meeting_date.isoformat(),
+            ctx.meeting_date.strftime("%A"), participants(utts), ctx.open_actions,
+        )
+        body = {
+            "model": self.model,
+            "messages": [{"role": "system", "content": SYSTEM_PROMPT},
+                         {"role": "user", "content": user + "\n\nRespond with JSON matching the schema."}],
+            "format": self.schema,
+            "stream": False,
+            # Ollama's default context (2-4k tokens) silently truncates long transcripts.
+            "options": {"temperature": 0, "num_ctx": self.num_ctx},
+        }
+        last_err: Exception | None = None
+        for _ in range(self.retries + 1):
+            try:
+                resp = self.post(f"{self.host}/api/chat", body, self.timeout)
+            except OSError as e:
+                raise ExtractionError(
+                    f"Could not reach Ollama at {self.host}. Is it running (`ollama serve`) and is "
+                    f"the model pulled (`ollama pull {self.model}`)? ({e})") from e
+            if "error" in resp:
+                raise ExtractionError(f"Ollama error: {resp['error']}")
+            if resp.get("done_reason") == "length":
+                last_err = ExtractionError("Ollama output was cut off; raise ACTIONGRAPH_OLLAMA_NUM_CTX.")
+                continue
+            try:
+                return MeetingExtraction.model_validate_json(resp["message"]["content"])
+            except (ValidationError, KeyError) as e:
+                last_err = e
+        raise ExtractionError(f"Ollama returned output that does not match the schema: {last_err}")
+
+
 # --------------------------------------------------------------------------- Baseline
 
 _FIRST_PERSON = re.compile(
@@ -185,7 +261,11 @@ def _has_credentials() -> bool:
 
 
 def get_extractor(kind: Optional[str] = None) -> Extractor:
-    kind = kind or os.environ.get("ACTIONGRAPH_EXTRACTOR") or ("claude" if _has_credentials() else "baseline")
+    """claude | ollama | baseline. Auto: Claude if credentials exist, else Ollama if running, else baseline."""
+    kind = kind or os.environ.get("ACTIONGRAPH_EXTRACTOR") or (
+        "claude" if _has_credentials() else "ollama" if ollama_available() else "baseline")
     if kind == "baseline":
         return BaselineExtractor()
+    if kind == "ollama":
+        return OllamaExtractor()
     return ClaudeExtractor()

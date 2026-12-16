@@ -29,11 +29,11 @@ def main(argv=None):
     ing = sub.add_parser("ingest", help="process transcript/audio files in date order")
     ing.add_argument("files", nargs="+")
     ing.add_argument("--series", default="default")
-    ing.add_argument("--extractor", choices=["claude", "baseline"])
+    ing.add_argument("--extractor", choices=["claude", "ollama", "baseline"])
 
     ex = sub.add_parser("extract", help="print structured extraction for one file without storing")
     ex.add_argument("file")
-    ex.add_argument("--extractor", choices=["claude", "baseline"])
+    ex.add_argument("--extractor", choices=["claude", "ollama", "baseline"])
 
     sub.add_parser("overdue")
     args = ap.parse_args(argv)

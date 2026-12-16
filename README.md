@@ -34,8 +34,19 @@ End-to-end meeting intelligence: turn messy meeting transcripts (or audio) into 
 
 ```bash
 pip install -e ".[dev]"            # add ".[audio]" for speech-to-text
-ant auth login                     # or: export ANTHROPIC_API_KEY=sk-ant-...
+```
 
+Pick an LLM backend (see [Choosing an extractor](#choosing-an-extractor)). The free, local option:
+
+```bash
+brew install ollama                # or download from https://ollama.com/download
+ollama serve                       # skip if the Ollama app is already running
+ollama pull qwen3:8b               # ~5 GB, one time
+```
+
+Then:
+
+```bash
 # process the sample meetings (the second one picks up the first one's open actions)
 python -m actiongraph.cli ingest samples/*.txt --series platform-weekly
 
@@ -43,7 +54,17 @@ streamlit run dashboard/app.py     # dashboard on http://localhost:8501
 uvicorn actiongraph.api:app        # REST API on http://localhost:8000/docs
 ```
 
-With no Claude credentials found, ActionGraph falls back to a rule-based baseline extractor so everything still runs. Force a choice with `--extractor claude|baseline` or `ACTIONGRAPH_EXTRACTOR`.
+## Choosing an extractor
+
+| Extractor | Cost | Setup | Notes |
+|---|---|---|---|
+| `ollama` | Free | Ollama + a pulled model | Runs on your machine, nothing leaves it. Output is constrained to the same JSON schema via Ollama's `format` field. |
+| `claude` | Pay per use (Anthropic API) | `ant auth login` or `ANTHROPIC_API_KEY` | Strongest extraction quality. |
+| `baseline` | Free | none | Regex rules; a floor for the eval and a fallback. |
+
+By default ActionGraph uses Claude if Anthropic credentials exist, otherwise Ollama if it is running on `localhost:11434`, otherwise the baseline. Force a choice with `--extractor claude|ollama|baseline` or `ACTIONGRAPH_EXTRACTOR`.
+
+**Local model tips.** `qwen3:8b` is the default (good at following JSON schemas, fits a 16 GB Mac). On 8 GB of memory try `qwen3:4b`; with 32 GB or more, `qwen3:14b` or `gemma3:12b` extract noticeably better. Set the model with `ACTIONGRAPH_OLLAMA_MODEL`. Small models are weaker at picking the right owner for "can you…? / sure" exchanges and at resolving relative dates; the evidence-grounding and review-queue checks catch many of those mistakes, so expect more items in review than with Claude.
 
 ### Configuration
 
@@ -53,6 +74,9 @@ With no Claude credentials found, ActionGraph falls back to a rule-based baselin
 | `ACTIONGRAPH_EFFORT` | `high` | `low` / `medium` / `high` / `xhigh` / `max` |
 | `ACTIONGRAPH_REVIEW_THRESHOLD` | `0.7` | Final confidence below this goes to review |
 | `ACTIONGRAPH_FALLBACKS` | `1` | Server-side refusal fallback (re-runs on a fallback model if a safety classifier declines) |
+| `ACTIONGRAPH_OLLAMA_MODEL` | `qwen3:8b` | Ollama model name |
+| `ACTIONGRAPH_OLLAMA_NUM_CTX` | `16384` | Context window for Ollama; raise it for meetings over ~45 minutes |
+| `OLLAMA_HOST` | `http://localhost:11434` | Ollama server |
 | `ACTIONGRAPH_DB` | `actiongraph.db` | SQLite path |
 | `ACTIONGRAPH_WHISPER_MODEL` | `small` | faster-whisper model size |
 
@@ -67,6 +91,7 @@ With no Claude credentials found, ActionGraph falls back to a rule-based baselin
 ## Evaluation
 
 ```bash
+python eval/run_eval.py --extractor ollama -v --out eval/results/ollama-qwen3-8b.json
 python eval/run_eval.py --extractor claude -v --out eval/results/claude.json
 python eval/run_eval.py --extractor baseline -v
 ```
@@ -97,7 +122,7 @@ Hallucination rate 0.000 (the baseline only quotes sentences verbatim), deadline
 actiongraph/
   schema.py      Pydantic schema sent as the structured-output format
   prompts.py     system prompt (versioned) and user prompt builder
-  extractor.py   ClaudeExtractor, BaselineExtractor, confidence scoring
+  extractor.py   ClaudeExtractor, OllamaExtractor, BaselineExtractor, confidence scoring
   evidence.py    quote grounding
   transcript.py  parsers for text / VTT / SRT / JSON segments
   stt.py         faster-whisper transcription
@@ -108,7 +133,7 @@ actiongraph/
   cli.py         ingest / extract / overdue
 dashboard/app.py Streamlit dashboard
 eval/            labelled data and evaluation runner
-tests/           unit tests (no API key needed; Claude client is faked)
+tests/           unit tests (no API key or Ollama needed; LLM clients are faked)
 ```
 
 ## Known limits

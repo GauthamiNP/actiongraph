@@ -131,3 +131,30 @@ def test_prior_action_update_applied_only_when_grounded(tmp_path):
                            evidence=[Evidence(quote="The runbook is done", line=1, speaker="Priya")])
     process_meeting(s, t2, "Weekly", date(2026, 12, 8), "weekly", ClaudeExtractor(client=FakeClient(_payload([ok]))))
     assert next(a for a in s.actions() if a["id"] == aid)["status"] == "done"
+
+
+def test_ollama_extractor_request_and_retry():
+    from actiongraph.extractor import OllamaExtractor
+    calls = []
+    replies = [{"message": {"content": "{not json"}}, {"message": {"content": _payload()}, "done_reason": "stop"}]
+
+    def post(url, body, timeout):
+        calls.append((url, body))
+        return replies[len(calls) - 1]
+
+    ex = OllamaExtractor(model="qwen3:8b", host="http://h:1", post=post)
+    res = ex.extract(parse_text(T1), MeetingContext("W", date(2026, 12, 1)))
+    assert res.action_items[0].owner == "Priya" and len(calls) == 2
+    url, body = calls[0]
+    assert url == "http://h:1/api/chat" and body["format"]["type"] == "object"
+    assert body["options"]["num_ctx"] >= 8192 and body["stream"] is False
+
+
+def test_ollama_unreachable_message():
+    from actiongraph.extractor import OllamaExtractor
+
+    def post(url, body, timeout):
+        raise ConnectionRefusedError("refused")
+
+    with pytest.raises(ExtractionError, match="ollama pull"):
+        OllamaExtractor(post=post).extract(parse_text(T1), MeetingContext("W", date(2026, 12, 1)))

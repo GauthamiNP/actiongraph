@@ -1,0 +1,8 @@
+{"title": "Platform weekly", "series": "platform-weekly", "meeting_date": "2026-12-01",
+ "actions": [
+  {"action": "Write the Postgres 16 migration runbook", "owner": "Priya", "deadline": "2026-12-03", "type": "explicit", "lines": [5, 6]},
+  {"action": "Ping the cloud team about read replica quota", "owner": "Maya", "deadline": "2026-12-01", "type": "explicit", "lines": [8]},
+  {"action": "Investigate flaky integration tests (Redis container timeout)", "owner": "Ravi", "deadline": null, "type": "implicit", "lines": [10]},
+  {"action": "Update the on-call runbook with new alert links", "owner": "Tom", "deadline": "2026-12-07", "type": "explicit", "lines": [14]},
+  {"action": "Check whether Grafana dashboards survived the staging upgrade", "owner": "Ravi", "deadline": null, "type": "implicit", "lines": [15]}
+ ]}

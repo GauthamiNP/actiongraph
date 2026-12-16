@@ -1,0 +1,7 @@
+{"title": "Support triage", "series": "support", "meeting_date": "2026-12-14",
+ "actions": [
+  {"action": "Fix the CSV import encoding issue dropping accented rows", "owner": "Felix", "deadline": "2026-12-16", "type": "explicit", "lines": [1, 2, 16, 17]},
+  {"action": "Reply to the customer about the 500 error and close the ticket", "owner": "Rosa", "deadline": null, "type": "explicit", "lines": [6]},
+  {"action": "Investigate the mobile token refresh logout bug", "owner": "Ahmed", "deadline": null, "type": "implicit", "lines": [9]},
+  {"action": "Forward the dark mode request to product", "owner": "Rosa", "deadline": "2026-12-17", "type": "explicit", "lines": [13, 14]}
+ ]}

@@ -1,0 +1,8 @@
+{"title": "Launch planning", "series": "launch", "meeting_date": "2026-12-03",
+ "actions": [
+  {"action": "Chase legal on refund language sign-off", "owner": "Jordan", "deadline": "2026-12-03", "type": "implicit", "lines": [3, 4]},
+  {"action": "Draft the launch email and share for review", "owner": "Sam", "deadline": "2026-12-07", "type": "explicit", "lines": [5]},
+  {"action": "Put together the press kit (first version)", "owner": "Lena", "deadline": "2026-12-09", "type": "explicit", "lines": [10, 11]},
+  {"action": "Raise analytics events issue with the growth lead", "owner": "Alex", "deadline": "2026-12-04", "type": "explicit", "lines": [16]},
+  {"action": "Pull a list of candidate beta customers", "owner": "Lena", "deadline": null, "type": "implicit", "lines": [19]}
+ ]}

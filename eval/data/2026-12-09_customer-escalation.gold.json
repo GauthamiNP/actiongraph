@@ -1,0 +1,8 @@
+{"title": "Customer escalation: Acme", "series": "escalations", "meeting_date": "2026-12-09",
+ "actions": [
+  {"action": "Ship fix to parallelize the export job", "owner": "Diego", "deadline": "2026-12-11", "type": "explicit", "lines": [2]},
+  {"action": "Call Acme's admin", "owner": "Hana", "deadline": "2026-12-10", "type": "explicit", "lines": [4]},
+  {"action": "Offer one month credit during the call", "owner": "Hana", "deadline": "2026-12-10", "type": "explicit", "lines": [7, 8]},
+  {"action": "Keep an eye on the SSO certificate expiring on the 20th", "owner": "Hana", "deadline": "2026-12-20", "type": "implicit", "lines": [13]},
+  {"action": "Write up and circulate the incident summary for leadership", "owner": "Grace", "deadline": "2026-12-09", "type": "explicit", "lines": [15]}
+ ]}

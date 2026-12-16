@@ -1,0 +1,133 @@
+import json
+from datetime import date
+from types import SimpleNamespace
+
+import pytest
+
+from actiongraph.dates import resolve
+from actiongraph.evidence import ground_quote
+from actiongraph.extractor import (BaselineExtractor, ClaudeExtractor, ExtractionError, MeetingContext,
+                                   score_action)
+from actiongraph.pipeline import process_meeting
+from actiongraph.schema import ActionItem, CommitmentType, Evidence, MeetingExtraction
+from actiongraph.store import Store
+from actiongraph.transcript import parse_text
+
+T1 = """Maya: Priya, can you write the runbook by Thursday?
+Priya: Sure, I'll have the runbook done by Thursday.
+Ravi: I can take a look at the flaky tests."""
+
+
+def test_parse_plain_vtt_json():
+    u = parse_text(T1)
+    assert [x.speaker for x in u] == ["Maya", "Priya", "Ravi"] and u[2].line == 3
+    vtt = "WEBVTT\n\n00:00:01.000 --> 00:00:03.000\n<v Ana>I'll send it Friday.</v>\n"
+    assert parse_text(vtt)[0].speaker == "Ana"
+    js = json.dumps([{"speaker": "A", "text": "hi", "start": 0.0}])
+    assert parse_text(js)[0].text == "hi"
+
+
+def test_grounding_tolerates_punctuation_and_wrong_line():
+    u = parse_text(T1)
+    assert ground_quote("i'll have the runbook done by thursday", 2, u).grounded
+    r = ground_quote("take a look at the flaky tests", 1, u)
+    assert r.grounded and r.line == 3 and not r.exact_line_match
+    assert not ground_quote("I'll rewrite the whole CI system", 3, u).grounded
+
+
+def test_dates():
+    tue = date(2026, 12, 1)
+    assert resolve("by Thursday", tue) == date(2026, 12, 3)
+    assert resolve("tomorrow", tue) == date(2026, 12, 2)
+    assert resolve("next Wednesday", tue) == date(2026, 12, 9)
+    assert resolve("end of week", tue) == date(2026, 12, 4)
+
+
+def _item(**kw):
+    base = dict(action="x", owner="Priya", deadline="2026-12-03", deadline_text="by Thursday",
+                commitment_type=CommitmentType.explicit, confidence=0.95, ambiguity_notes=None,
+                evidence=[Evidence(quote="I'll have the runbook done by Thursday", line=2, speaker="Priya")])
+    base.update(kw)
+    return ActionItem(**base)
+
+
+def test_confidence_routing():
+    u = parse_text(T1)
+    assert not score_action(_item(), u).needs_review
+    fake = score_action(_item(evidence=[Evidence(quote="I will migrate everything", line=2, speaker="Priya")]), u)
+    assert fake.needs_review and not fake.grounded and fake.final_confidence <= 0.2
+    unowned = score_action(_item(owner=None, confidence=0.8), u)
+    assert unowned.needs_review and "no owner" in unowned.review_reasons
+    stranger = score_action(_item(owner="Bob"), u)
+    assert any("not a speaker" in r for r in stranger.review_reasons)
+
+
+def test_baseline_end_to_end_and_carry_over(tmp_path):
+    s = Store(str(tmp_path / "t.db"))
+    ex = BaselineExtractor()
+    m1 = process_meeting(s, T1, "Weekly", date(2026, 12, 1), "weekly", ex)
+    acts = s.actions(meeting_id=m1)
+    assert {a["owner"] for a in acts} >= {"Priya", "Ravi"}
+    carried = s.open_actions_for_series("weekly", date(2026, 12, 8))
+    assert len(carried) == len(acts)
+    assert s.open_actions_for_series("other", date(2026, 12, 8)) == []
+    assert s.overdue(date(2026, 12, 10))  # Thursday deadline has passed
+
+
+class FakeStream:
+    def __init__(self, msg):
+        self.msg = msg
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *a):
+        return False
+
+    def get_final_message(self):
+        return self.msg
+
+
+class FakeClient:
+    def __init__(self, payload, stop_reason="end_turn"):
+        self.calls = []
+        msg = SimpleNamespace(stop_reason=stop_reason, stop_details=None,
+                              content=[SimpleNamespace(type="text", text=payload)])
+        self.beta = SimpleNamespace(messages=SimpleNamespace(stream=lambda **kw: (self.calls.append(kw), FakeStream(msg))[1]))
+
+
+def _payload(prior_updates=None):
+    return MeetingExtraction(
+        summary="s", action_items=[_item()], decisions=[], blockers=[], follow_ups=[],
+        prior_action_updates=prior_updates or []).model_dump_json()
+
+
+def test_claude_extractor_request_shape_and_parsing():
+    fc = FakeClient(_payload())
+    ex = ClaudeExtractor(client=fc)
+    res = ex.extract(parse_text(T1), MeetingContext("Weekly", date(2026, 12, 1),
+                                                    open_actions=[{"id": 7, "action": "a", "owner": "Ravi", "deadline": None}]))
+    assert res.action_items[0].owner == "Priya"
+    kw = fc.calls[0]
+    assert kw["model"] == "claude-opus-5-5"
+    assert kw["output_config"]["format"]["type"] == "json_schema"
+    assert "id=7" in kw["messages"][0]["content"] and "[L2] Priya:" in kw["messages"][0]["content"]
+    assert kw["fallbacks"] == "default"
+
+
+def test_claude_refusal_raises():
+    with pytest.raises(ExtractionError):
+        ClaudeExtractor(client=FakeClient("", stop_reason="refusal")).extract(
+            parse_text(T1), MeetingContext("W", date(2026, 12, 1)))
+
+
+def test_prior_action_update_applied_only_when_grounded(tmp_path):
+    from actiongraph.schema import ActionStatus, PriorActionUpdate
+    s = Store(str(tmp_path / "t.db"))
+    m1 = process_meeting(s, T1, "Weekly", date(2026, 12, 1), "weekly", BaselineExtractor())
+    aid = s.actions(meeting_id=m1)[0]["id"]
+    t2 = "Priya: The runbook is done, it's in the wiki.\nMaya: Great."
+    ok = PriorActionUpdate(prior_action_id=aid, new_status=ActionStatus.done, note="done",
+                           evidence=[Evidence(quote="The runbook is done", line=1, speaker="Priya")])
+    process_meeting(s, t2, "Weekly", date(2026, 12, 8), "weekly", ClaudeExtractor(client=FakeClient(_payload([ok]))))
+    assert next(a for a in s.actions() if a["id"] == aid)["status"] == "done"

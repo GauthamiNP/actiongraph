@@ -1,0 +1,20 @@
+Alex: Thanks for joining. Launch is two weeks out, so let's be crisp.
+Jordan: Pricing page copy is still not final. Legal hasn't signed off on the refund language.
+Alex: Jordan, can you chase legal on that?
+Jordan: Yeah, let me check with them this afternoon.
+Sam: For the launch email, I'll draft it and share it by Monday for review.
+Alex: Perfect. Did we decide on the launch date? I want to make it official.
+Sam: I think we all said December 17th.
+Alex: Okay, December 17th is final then.
+Jordan: What about the press kit?
+Alex: I can put together the press kit. Actually, no, Lena's better at that. Lena, would you be able to take the press kit?
+Lena: Happy to. I'll get a first version out by next Wednesday.
+Sam: One risk, the analytics events for the new onboarding flow aren't firing in production.
+Lena: That's blocking the launch dashboard.
+Alex: Who can look at the events?
+Sam: Not me, I'm buried. Maybe someone from the growth team?
+Alex: Okay, I'll raise it with the growth lead tomorrow.
+Jordan: Should we do a beta with ten customers first? Just an idea.
+Alex: Let's discuss that next week, I'm not sure we have time.
+Lena: I'll try to pull a list of candidate beta customers anyway, just in case.
+Alex: Great. That's it, thanks.

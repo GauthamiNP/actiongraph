@@ -1,0 +1,16 @@
+Maya: Okay, let's get started. Agenda is the Postgres upgrade, the flaky CI, and on-call.
+Tom: Quick update first, I already rotated the staging credentials yesterday, so that's done.
+Maya: Great. On Postgres, we agreed last time to go to version 16. Are we still good with that?
+Priya: Yes. Let's lock it in, Postgres 16, and we do staging first.
+Maya: Okay, decision made. Priya, can you write the migration runbook by Thursday?
+Priya: Sure, I'll have the runbook done by Thursday.
+Tom: The blocker is we still don't have the read replica quota from the cloud team.
+Maya: Ugh. I'll ping the cloud team about the quota today.
+Tom: On CI, the integration suite is flaking maybe one in five runs.
+Ravi: I can take a look at the flaky tests, I think it's the Redis container timing out.
+Maya: Thanks Ravi. Someone should also really look at why the build takes twenty minutes.
+Tom: Yeah, maybe. Not this week though.
+Maya: Fair. Last thing, on-call. Tom, you're on next week, right?
+Tom: Right, and I'll update the on-call runbook with the new alert links before Monday.
+Ravi: Oh, and let me check whether the Grafana dashboards survived the upgrade on staging.
+Maya: Perfect. Let's revisit the build time question in January. Thanks all.

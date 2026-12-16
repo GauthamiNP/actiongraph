@@ -1,0 +1,14 @@
+Maya: Morning. Let's go through last week's items first.
+Priya: The migration runbook is done, it's in the wiki.
+Maya: Nice. Cloud team quota, I pinged them, still waiting, so that's still blocked.
+Ravi: The flaky tests were the Redis timeout. I've got a fix in review, should merge tomorrow.
+Ravi: Grafana dashboards are fine by the way, I checked.
+Tom: I didn't get to the on-call runbook, sorry. I'll do it today.
+Maya: No worries. New business. We need someone to own the staging cutover on the fifteenth.
+Priya: I'll own the cutover. I'll send the cutover plan to the channel by Friday.
+Maya: Great. We should probably also tell the data team about the downtime window.
+Tom: Hmm, I guess I can mention it to them at their standup, I'll see.
+Ravi: Also, Postgres 16 drops one extension we use. I'll look into a replacement for pg_partman config.
+Maya: Okay. And we decided the cutover window is Tuesday the fifteenth at 7am, right?
+Priya: Yes, 7am, fifteenth.
+Maya: Decision recorded. Thanks everyone.

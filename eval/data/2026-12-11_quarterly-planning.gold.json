@@ -1,0 +1,8 @@
+{"title": "Quarterly planning", "series": "planning", "meeting_date": "2026-12-11",
+ "actions": [
+  {"action": "Drive the partner API and write the spec draft", "owner": "Mark", "deadline": "2026-12-18", "type": "explicit", "lines": [4, 5, 6]},
+  {"action": "Own the billing provider migration", "owner": "Carla", "deadline": null, "type": "explicit", "lines": [9, 10]},
+  {"action": "Loop in the finance team on billing", "owner": "Carla", "deadline": "2026-12-14", "type": "explicit", "lines": [13, 14, 15]},
+  {"action": "Handle the SDK release notes", "owner": "Wei", "deadline": null, "type": "implicit", "lines": [16, 17]},
+  {"action": "Send the updated roadmap to leadership", "owner": "Ines", "deadline": "2026-12-12", "type": "explicit", "lines": [21]}
+ ]}

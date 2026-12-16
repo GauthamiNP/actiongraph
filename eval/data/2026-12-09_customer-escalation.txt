@@ -1,0 +1,15 @@
+Grace: So Acme is threatening to churn because of the export timeouts. We need a plan today.
+Diego: The root cause is the export job runs on a single worker. I'll ship a fix to parallelize it by Friday.
+Grace: Okay. And someone needs to talk to their admin directly.
+Hana: That's me, I'm their account manager. I'll call their admin tomorrow morning.
+Grace: Should we offer them a credit?
+Hana: I think so, maybe one month.
+Grace: Okay, let's offer one month credit. That's decided. Hana, you'll include that when you call?
+Hana: Yep, will do.
+Diego: We should also add monitoring on export duration so we catch this earlier.
+Grace: Agreed. Diego, is that you?
+Diego: Hmm, I'm swamped with the fix. Maybe after.
+Grace: Okay, leave it unassigned for now, let's revisit next week.
+Hana: Also their SSO certificate expires on the twentieth. I'll keep an eye on that.
+Diego: I sent them the workaround script last night, so they can export in batches meanwhile.
+Grace: Good. Let me write up the incident summary for leadership, I'll circulate it by end of day.

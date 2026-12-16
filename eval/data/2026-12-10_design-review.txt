@@ -1,0 +1,19 @@
+Leo: Okay so um, is everyone, can everyone see my screen? Cool.
+Leo: So this is the new settings page. Main change is the tabs on the left.
+Zara: I like it. The spacing on mobile looks off though, like the tabs wrap weirdly.
+Leo: Yeah, yeah, I'll fix the mobile spacing. Should be quick, tomorrow probably.
+Ben: Accessibility-wise the contrast on the grey labels is too low, I'd guess it fails WCAG.
+Zara: I can run it through the contrast checker and, uh, report back.
+Leo: That'd be great.
+Ben: Also did anyone talk to support about the billing tab? They had complaints last time.
+Leo: Not yet. Hmm.
+Ben: I'll reach out to them. Not sure when, this week is crazy.
+Zara: So are we going with tabs on the left or the top? We need to decide.
+Leo: Left. I think we agreed. Left tabs.
+Ben: Left works for me.
+Zara: Okay left it is.
+Leo: Cool. Uh, and I need someone to update the component library with the new tab component.
+Zara: I mean I could, but honestly it might make more sense for the platform team.
+Leo: Right, let's ask them at the next sync.
+Ben: Oh, Leo, can you send the Figma link to the channel?
+Leo: Oh yeah for sure, I'll drop it in right after this.

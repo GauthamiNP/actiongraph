@@ -1,0 +1,21 @@
+Ines: Let me be honest, I'll say this up front: Q1 is overcommitted.
+Mark: Agreed. I'll be out the first week of January too, so plan around that.
+Ines: Noted. So the partner API. Who's driving that?
+Mark: That's on me. Spec draft before the holidays.
+Ines: Before the holidays meaning the eighteenth?
+Mark: Yes, the eighteenth.
+Ines: Good. The migration to the new billing provider. Wei, you mentioned you had thoughts.
+Wei: I'd love to take it, but if I'm honest I won't have bandwidth until February.
+Ines: Okay. Then Carla, could you own billing for now?
+Carla: Consider it done.
+Wei: I'll never get to the docs backlog at this rate, by the way.
+Ines: Ha. Fair. Let's park the docs backlog, nobody owns it this quarter.
+Carla: Should I loop in the finance team on billing?
+Ines: Yes please, before you start anything.
+Carla: Okay. Will do, I'll grab them on Monday.
+Mark: One thing, the SDK release notes. Wei, are those yours?
+Wei: Leave it with me.
+Ines: Great. And the decision is we cut the mobile redesign from Q1. Everyone okay?
+Mark: Yes.
+Wei: Yes, cut it.
+Ines: Done. I'll send the updated roadmap to leadership tomorrow.

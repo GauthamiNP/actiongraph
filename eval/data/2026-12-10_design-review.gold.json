@@ -1,0 +1,7 @@
+{"title": "Design review: settings page", "series": "design", "meeting_date": "2026-12-10",
+ "actions": [
+  {"action": "Fix the mobile spacing of the tabs", "owner": "Leo", "deadline": "2026-12-11", "type": "explicit", "lines": [4]},
+  {"action": "Run grey labels through contrast checker and report back", "owner": "Zara", "deadline": null, "type": "implicit", "lines": [6]},
+  {"action": "Reach out to support about the billing tab complaints", "owner": "Ben", "deadline": null, "type": "implicit", "lines": [10]},
+  {"action": "Send the Figma link to the channel", "owner": "Leo", "deadline": "2026-12-10", "type": "explicit", "lines": [18, 19]}
+ ]}

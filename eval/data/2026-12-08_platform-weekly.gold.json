@@ -1,0 +1,9 @@
+{"title": "Platform weekly", "series": "platform-weekly", "meeting_date": "2026-12-08",
+ "actions": [
+  {"action": "Update the on-call runbook", "owner": "Tom", "deadline": "2026-12-08", "type": "explicit", "lines": [6]},
+  {"action": "Own the staging cutover on the 15th", "owner": "Priya", "deadline": "2026-12-15", "type": "explicit", "lines": [7, 8]},
+  {"action": "Send the cutover plan to the channel", "owner": "Priya", "deadline": "2026-12-11", "type": "explicit", "lines": [8]},
+  {"action": "Tell the data team about the downtime window", "owner": "Tom", "deadline": null, "type": "implicit", "lines": [9, 10]},
+  {"action": "Find a replacement for the dropped extension / pg_partman config", "owner": "Ravi", "deadline": null, "type": "implicit", "lines": [11]},
+  {"action": "Merge the flaky test fix", "owner": "Ravi", "deadline": "2026-12-09", "type": "implicit", "lines": [4], "optional": true}
+ ]}

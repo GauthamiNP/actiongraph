@@ -1,0 +1,15 @@
+Nina: Hiring sync. We have three open roles, backend, data, and a designer.
+Omar: For backend, we have two candidates at final round. I'll collect the panel feedback and send a recommendation by Tuesday.
+Nina: Good. The data role has been open three months. We probably need to rethink the job description.
+Kenji: Agreed. I can take a stab at rewriting it.
+Nina: Thanks Kenji. When could you have it?
+Kenji: End of next week should be fine.
+Nina: Design role, the recruiter says our salary band is below market.
+Omar: We decided last quarter not to change bands mid-year though.
+Nina: True, but I'll bring it up with finance anyway. I'll set up time with them this week.
+Kenji: Also the take-home exercise is way too long, candidates are dropping out.
+Omar: I'll shorten it. Actually, Kenji, you wrote it, can you shorten it?
+Kenji: Fair, sure, I'll cut it down to two hours.
+Nina: Last thing, interviewer training. Omar, did the new interviewers finish the training?
+Omar: They did, all four finished last week.
+Nina: Great. We'll keep the current panel structure for now, no changes. Thanks all.

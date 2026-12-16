@@ -1,0 +1,17 @@
+Rosa: Triage time. Ticket one, the CSV import drops rows with accents.
+Felix: Encoding issue, almost certainly. On it.
+Rosa: Thanks. Ticket two, a customer says the API returns 500 on large payloads.
+Felix: That's the body size limit. Ahmed worked on that last sprint.
+Ahmed: Yeah, I raised the limit already, it's deployed. They should retry.
+Rosa: Okay, I'll reply to the customer and close it.
+Ahmed: Ticket three, the mobile app logs people out every hour.
+Rosa: That's the token refresh bug. Who has context?
+Ahmed: Probably me. I can poke at it, no promises on timing.
+Rosa: That's fine. Ticket four, request for a dark mode.
+Felix: Feature request, not a bug. Someone should file it with product.
+Rosa: Agreed, product should look at it. Moving on.
+Felix: Actually, Rosa, can you forward the dark mode one to product since you're meeting them Thursday?
+Rosa: Sure thing.
+Ahmed: Also heads up, I'm going to be on call this weekend so I'll be slower to respond.
+Rosa: Noted. Last, the import fix, Felix, can we have it by Wednesday?
+Felix: Wednesday works.

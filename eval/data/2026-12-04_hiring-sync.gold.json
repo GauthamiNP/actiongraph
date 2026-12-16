@@ -1,0 +1,7 @@
+{"title": "Hiring sync", "series": "hiring", "meeting_date": "2026-12-04",
+ "actions": [
+  {"action": "Collect backend panel feedback and send a recommendation", "owner": "Omar", "deadline": "2026-12-08", "type": "explicit", "lines": [2]},
+  {"action": "Rewrite the data role job description", "owner": "Kenji", "deadline": "2026-12-11", "type": "implicit", "lines": [4, 6]},
+  {"action": "Bring up the design salary band with finance / set up time", "owner": "Nina", "deadline": "2026-12-04", "type": "explicit", "lines": [9]},
+  {"action": "Shorten the take-home exercise to two hours", "owner": "Kenji", "deadline": null, "type": "explicit", "lines": [11, 12]}
+ ]}

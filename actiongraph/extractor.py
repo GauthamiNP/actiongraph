@@ -1,0 +1,191 @@
+"""Extraction pipeline: transcript -> structured LLM output -> grounding -> confidence -> review routing."""
+
+from __future__ import annotations
+
+import os
+import re
+from dataclasses import dataclass, field
+from datetime import date
+from typing import List, Optional, Protocol
+
+from .dates import find_deadline
+from .evidence import ground_quote
+from .prompts import PROMPT_VERSION, SYSTEM_PROMPT, build_user_prompt
+from .schema import ActionItem, CommitmentType, Evidence, MeetingExtraction
+from .transcript import Utterance, participants, render_numbered
+
+DEFAULT_MODEL = os.environ.get("ACTIONGRAPH_MODEL", "claude-opus-5-5")
+DEFAULT_EFFORT = os.environ.get("ACTIONGRAPH_EFFORT", "high")
+REVIEW_THRESHOLD = float(os.environ.get("ACTIONGRAPH_REVIEW_THRESHOLD", "0.7"))
+
+
+class ExtractionError(RuntimeError):
+    pass
+
+
+@dataclass
+class MeetingContext:
+    title: str
+    meeting_date: date
+    open_actions: List[dict] = field(default_factory=list)  # carried-over actions: id, action, owner, deadline
+
+
+class Extractor(Protocol):
+    name: str
+
+    def extract(self, utts: List[Utterance], ctx: MeetingContext) -> MeetingExtraction: ...
+
+
+# --------------------------------------------------------------------------- Claude
+
+class ClaudeExtractor:
+    """Calls Claude with a JSON-schema structured output, so the reply always validates."""
+
+    def __init__(self, model: str = DEFAULT_MODEL, effort: str = DEFAULT_EFFORT, client=None,
+                 use_fallbacks: Optional[bool] = None):
+        import anthropic
+
+        self.model = model
+        self.effort = effort
+        self.client = client or anthropic.Anthropic()
+        self.use_fallbacks = (os.environ.get("ACTIONGRAPH_FALLBACKS", "1") == "1"
+                              if use_fallbacks is None else use_fallbacks)
+        self.schema = anthropic.transform_schema(MeetingExtraction)
+        self.name = f"claude:{model}:{effort}:{PROMPT_VERSION}"
+
+    def extract(self, utts: List[Utterance], ctx: MeetingContext) -> MeetingExtraction:
+        user = build_user_prompt(
+            render_numbered(utts), ctx.title, ctx.meeting_date.isoformat(),
+            ctx.meeting_date.strftime("%A"), participants(utts), ctx.open_actions,
+        )
+        kwargs = dict(
+            model=self.model,
+            max_tokens=32000,
+            system=[{"type": "text", "text": SYSTEM_PROMPT, "cache_control": {"type": "ephemeral"}}],
+            messages=[{"role": "user", "content": user}],
+            output_config={"effort": self.effort, "format": {"type": "json_schema", "schema": self.schema}},
+        )
+        if self.use_fallbacks:
+            # On a safety-classifier decline, the API re-runs the request on a fallback model.
+            kwargs.update(betas=["server-side-fallback-2026-07-01"], fallbacks="default")
+        with self.client.beta.messages.stream(**kwargs) as stream:
+            resp = stream.get_final_message()
+
+        if resp.stop_reason == "refusal":
+            raise ExtractionError(f"Model declined the request: {getattr(resp, 'stop_details', None)}")
+        if resp.stop_reason == "max_tokens":
+            raise ExtractionError("Output hit max_tokens; transcript may need to be split.")
+        text = next((b.text for b in resp.content if b.type == "text"), None)
+        if text is None:
+            raise ExtractionError("No structured output returned.")
+        return MeetingExtraction.model_validate_json(text)
+
+
+# --------------------------------------------------------------------------- Baseline
+
+_FIRST_PERSON = re.compile(
+    r"\b(I'll|I will|I'm going to|I am going to|I can|let me|I'll try to|leave it with me|I've got it|"
+    r"I'll take|I'll handle|I'll own|I'll get)\b(.*)", re.I)
+_HEDGE = re.compile(r"\b(take a look|look into|check|probably|try|maybe|see if|dig into|think about|"
+                    r"leave it with me|circle back|poke at|ping)\b", re.I)
+_REQUEST = re.compile(r"\b(can you|could you|would you|will you)\b(.*)", re.I)
+_ACCEPT = re.compile(r"^\s*(sure|yes|yep|yeah|will do|on it|ok|okay|absolutely|happy to|got it|no problem)\b", re.I)
+_PAST = re.compile(r"\b(already|yesterday|last week)\b", re.I)
+
+
+class BaselineExtractor:
+    """Regex/heuristic extractor. Needs no API key; used as an eval baseline and in tests."""
+
+    name = "baseline-rules"
+
+    def extract(self, utts: List[Utterance], ctx: MeetingContext) -> MeetingExtraction:
+        items: List[ActionItem] = []
+        for i, u in enumerate(utts):
+            for sent in re.split(r"(?<=[.!?])\s+", u.text):
+                m = _FIRST_PERSON.search(sent)
+                if m and not _PAST.search(sent) and not sent.strip().endswith("?"):
+                    items.append(self._item(sent, u, ctx, [Evidence(quote=sent.strip(), line=u.line, speaker=u.speaker)]))
+            rq = _REQUEST.search(u.text)
+            if rq and i + 1 < len(utts):
+                nxt = utts[i + 1]
+                if nxt.speaker != u.speaker and _ACCEPT.match(nxt.text):
+                    req_sent = next(s for s in re.split(r"(?<=[.!?])\s+", u.text) if _REQUEST.search(s))
+                    ans = re.split(r"(?<=[.!?])\s+", nxt.text)[0]
+                    items.append(self._item(req_sent, nxt, ctx, [
+                        Evidence(quote=req_sent.strip(), line=u.line, speaker=u.speaker),
+                        Evidence(quote=ans.strip(), line=nxt.line, speaker=nxt.speaker)]))
+        return MeetingExtraction(summary="(baseline extractor: no summary)", action_items=items,
+                                 decisions=[], blockers=[], follow_ups=[], prior_action_updates=[])
+
+    @staticmethod
+    def _item(sent: str, owner_utt: Utterance, ctx: MeetingContext, ev: List[Evidence]) -> ActionItem:
+        dl_text, dl = find_deadline(" ".join(e.quote for e in ev), ctx.meeting_date)
+        implicit = bool(_HEDGE.search(sent)) and dl is None
+        return ActionItem(
+            action=sent.strip()[:160], owner=owner_utt.speaker,
+            deadline=dl.isoformat() if dl else None, deadline_text=dl_text,
+            commitment_type=CommitmentType.implicit if implicit else CommitmentType.explicit,
+            confidence=0.6 if implicit else 0.8, ambiguity_notes=None, evidence=ev)
+
+
+# --------------------------------------------------------------------------- Post-processing
+
+@dataclass
+class ProcessedAction:
+    item: ActionItem
+    grounded: bool
+    final_confidence: float
+    needs_review: bool
+    review_reasons: List[str]
+    evidence_lines: List[int]
+
+
+def score_action(item: ActionItem, utts: List[Utterance], threshold: float = REVIEW_THRESHOLD) -> ProcessedAction:
+    reasons: List[str] = []
+    people = {p.lower() for p in participants(utts)}
+    conf = max(0.0, min(1.0, item.confidence))
+
+    results = [ground_quote(e.quote, e.line, utts) for e in item.evidence]
+    grounded = bool(results) and all(r.grounded for r in results)
+    lines = [r.line for r in results if r.line]
+    if not item.evidence:
+        reasons.append("no evidence cited")
+    elif not grounded:
+        reasons.append("evidence quote not found in transcript")
+        conf = min(conf, 0.2)
+    if item.owner is None:
+        reasons.append("no owner")
+        conf *= 0.6
+    elif item.owner.lower() not in people:
+        reasons.append(f"owner '{item.owner}' is not a speaker in this meeting")
+        conf *= 0.75
+    if item.deadline_text and not item.deadline:
+        reasons.append("deadline mentioned but not resolvable")
+        conf *= 0.9
+    if item.commitment_type == CommitmentType.implicit:
+        conf *= 0.95
+    if item.ambiguity_notes:
+        reasons.append(item.ambiguity_notes)
+        conf *= 0.85
+    conf = round(conf, 3)
+    needs_review = (not grounded) or conf < threshold
+    if needs_review and conf < threshold and not reasons:
+        reasons.append("low model confidence")
+    return ProcessedAction(item, grounded, conf, needs_review, reasons, lines)
+
+
+def evidence_grounded(evidence: List[Evidence], utts: List[Utterance]) -> bool:
+    return bool(evidence) and all(ground_quote(e.quote, e.line, utts).grounded for e in evidence)
+
+
+def _has_credentials() -> bool:
+    if any(os.environ.get(k) for k in ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_PROFILE")):
+        return True
+    return os.path.isdir(os.path.expanduser("~/.config/anthropic"))  # `ant auth login` profile
+
+
+def get_extractor(kind: Optional[str] = None) -> Extractor:
+    kind = kind or os.environ.get("ACTIONGRAPH_EXTRACTOR") or ("claude" if _has_credentials() else "baseline")
+    if kind == "baseline":
+        return BaselineExtractor()
+    return ClaudeExtractor()

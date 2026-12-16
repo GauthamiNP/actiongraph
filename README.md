@@ -20,6 +20,26 @@ My goal with this project was to practise LLM application engineering end to end
                                    SQLite ──► FastAPI  +  Streamlit dashboard
 ```
 
+## Screenshots
+
+These show the dashboard after I loaded my 8 labelled meetings. I used the rule-based baseline extractor for these, so the action text is the raw sentence and there are no summaries or decisions. An LLM extractor fills those in.
+
+**Action items**, with overdue ones flagged and filters for owner, status and commitment type:
+
+![Action items](docs/screenshots/actions.png)
+
+**Review queue.** Low-confidence or ungrounded items wait here with the reasons and the transcript evidence. I can edit the action, owner and deadline before approving.
+
+![Review queue](docs/screenshots/review.png)
+
+**Meetings**, each with its participants, extracted items and the full transcript:
+
+![Meetings](docs/screenshots/meetings.png)
+
+**Open actions by owner:**
+
+![Owners](docs/screenshots/owners.png)
+
 ## What I set out to build, and where it lives
 
 | Requirement | Where |

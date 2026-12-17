@@ -1,5 +1,7 @@
 # ActionGraph
 
+**Live demo:** [actiongraph-demo.streamlit.app](https://actiongraph-demo.streamlit.app)
+
 I built ActionGraph to turn messy meeting transcripts (or audio) into a reliable record of **decisions, action items, owners, deadlines, blockers and follow-ups**. Every action item it extracts is backed by verbatim transcript evidence and gets a confidence score, and anything ambiguous goes to a human review queue instead of straight into the tracker. Unresolved actions carry over into the next meeting of the same series, and a dashboard shows meetings, decisions, owners and overdue tasks.
 
 My goal with this project was to practise LLM application engineering end to end: structured outputs, prompt engineering, and, most of all, measuring whether the system is actually right.
@@ -198,14 +200,18 @@ GitHub Actions (`.github/workflows/ci.yml`) runs on every push and pull request:
 
 ## Live demo
 
-The dashboard is ready to deploy on [Streamlit Community Cloud](https://share.streamlit.io) for free:
+**Try it: [actiongraph-demo.streamlit.app](https://actiongraph-demo.streamlit.app)**
+
+I host the demo for free on Streamlit Community Cloud. It uses the free rule-based extractor, so it needs no API key and costs nothing, but action items are the raw sentences and there are no summaries or decisions. For the LLM version, run it locally with Ollama (see [Quick start](#quick-start)). The demo starts empty; click **Load sample meetings** to load the 20 labelled meetings, or paste your own transcript in the sidebar. Its storage is temporary, so data resets when the app restarts.
+
+To deploy your own copy:
 
 1. Sign in at share.streamlit.io with GitHub and click **Create app**.
 2. Pick this repo, branch `main`, main file `dashboard/app.py`.
-3. Under **Advanced settings → Secrets**, add `GROQ_API_KEY = "..."` (free key). Without it the demo uses the rule-based extractor.
-4. Deploy, then click **Load sample meetings** in the sidebar.
+3. Optionally, under **Advanced settings → Secrets**, add a free `GROQ_API_KEY = "..."` to use an LLM. Without it the demo uses the rule-based extractor.
+4. Deploy, then click **Load sample meetings**.
 
-The free tier's storage is temporary, so meetings reset when the app restarts. For a persistent free alternative, the Dockerfile also runs as-is on a Hugging Face Docker Space (set the `PORT` variable to `7860`).
+For a persistent free alternative, the Dockerfile also runs as-is on a Hugging Face Docker Space (set the `PORT` variable to `7860`).
 
 ## Project layout
 

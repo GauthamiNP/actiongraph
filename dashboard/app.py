@@ -43,6 +43,22 @@ def badge(a: dict) -> str:
     return a["status"]
 
 
+def load_samples() -> None:
+    import glob
+    import re
+    data = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "eval", "data")
+    ex = get_extractor()
+    with st.spinner(f"Processing the sample meetings with {ex.name}…"):
+        for f in sorted(glob.glob(os.path.join(data, "*.txt"))):
+            d = date.fromisoformat(os.path.basename(f)[:10])
+            name = re.sub(r"[_-]+", " ", os.path.basename(f)[11:-4])
+            try:
+                process_meeting(store, open(f, encoding="utf-8").read(), name, d, name, ex)
+            except (ExtractionError, ValueError, RuntimeError) as e:
+                st.error(f"{name}: {e}")
+                return
+
+
 # ------------------------------------------------------------------ sidebar: upload
 with st.sidebar:
     st.header("Add a meeting")
@@ -78,24 +94,7 @@ with st.sidebar:
         except (ExtractionError, ValueError, RuntimeError) as e:
             st.error(str(e))
     st.caption(f"Extractor: `{get_extractor().name}`")
-    if not store.meetings():
-        st.divider()
-        st.caption("Empty dashboard? Load the sample meetings to try it out.")
-        if st.button("Load sample meetings"):
-            import glob
-            import re
-            data = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "eval", "data")
-            ex = get_extractor()
-            with st.spinner(f"Processing 8 sample meetings with {ex.name}…"):
-                for f in sorted(glob.glob(os.path.join(data, "*.txt"))):
-                    d = date.fromisoformat(os.path.basename(f)[:10])
-                    name = re.sub(r"[_-]+", " ", os.path.basename(f)[11:-4])
-                    try:
-                        process_meeting(store, open(f, encoding="utf-8").read(), name, d, name, ex)
-                    except (ExtractionError, ValueError, RuntimeError) as e:
-                        st.error(f"{name}: {e}")
-                        break
-            st.rerun()
+
 
 # ------------------------------------------------------------------ data
 meetings = store.meetings()
@@ -105,6 +104,11 @@ overdue = store.overdue(today)
 queue = store.review_queue()
 
 st.title("ActionGraph")
+if not meetings:
+    st.info("No meetings yet. Upload a transcript in the sidebar, or load the 20 sample meetings to explore.")
+    if st.button("Load sample meetings", type="primary"):
+        load_samples()
+        st.rerun()
 c = st.columns(5)
 c[0].metric("Meetings", len(meetings))
 c[1].metric("Open actions", len(open_actions))

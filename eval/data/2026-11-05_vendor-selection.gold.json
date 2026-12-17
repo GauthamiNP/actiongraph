@@ -1,0 +1,46 @@
+{
+ "title": "Vendor selection",
+ "series": "vendors",
+ "meeting_date": "2026-11-05",
+ "synthetic": true,
+ "actions": [
+  {
+   "action": "Start procurement paperwork for Vendor B",
+   "owner": "Elena",
+   "deadline": "2026-11-06",
+   "type": "explicit",
+   "lines": [
+    6
+   ]
+  },
+  {
+   "action": "Start the security review / send the questionnaire",
+   "owner": "Sanjay",
+   "deadline": "2026-11-09",
+   "type": "explicit",
+   "lines": [
+    7,
+    8
+   ]
+  },
+  {
+   "action": "Loop in legal on the contract",
+   "owner": "Kofi",
+   "deadline": null,
+   "type": "explicit",
+   "lines": [
+    9,
+    10
+   ]
+  },
+  {
+   "action": "Keep a list of dashboards to migrate",
+   "owner": "Elena",
+   "deadline": null,
+   "type": "explicit",
+   "lines": [
+    13
+   ]
+  }
+ ]
+}

@@ -30,19 +30,30 @@ _NOT_NAMES = set("""I Okay OK So And But Yes Yeah Yep No Hi Hey Thanks Thank Gre
 Also Actually Maybe Hmm Um Uh Oh Cool Perfect Fair Noted Morning Everyone All Team Guys Folks Let Can Could
 Would Will Should The This That What When Where Who Why How It We You They He She Is Are Was Do Did
 Monday Tuesday Wednesday Thursday Friday Saturday Sunday January February March April May June July August
-September October November December Postgres Redis Grafana Figma API CI SDK SSO Q1 Q2 Q3 Q4""".split())
+September October November December Last First Next Then Now Finally Anyway Honestly Ticket Agenda
+Quick Speaking Sorry Please Wait Look Listen Postgres Redis Grafana Figma API CI SDK SSO Q1 Q2 Q3 Q4""".split())
 
 _NAME = r"([A-Z][a-z]{1,20})"
 _SELF_RES = [re.compile(p) for p in (
-    rf"\b(?:I'm|I am|this is|it's|my name is)\s+{_NAME}\b",
+    rf"\b(?:I'm|I am|(?i:my name is))\s+{_NAME}\b(?!\s+(?:here|there)\b)",
+    rf"^\s*(?i:hi|hey|hello)?[, ]*(?i:this is|it's)\s+{_NAME}\b",
     rf"^\s*{_NAME}\s+here\b",
 )]
-_ADDRESS_RES = [re.compile(p) for p in (
-    rf"(?:^|[.!?]\s+)(?:okay|ok|so|and|right|great|hey|hi)?[, ]*{_NAME}\s*,\s*(?:can|could|would|will|are|is|do|did|what|how|when|you)\b",
-    rf"\b(?:thanks|thank you|over to you|go ahead|you're up)\s*,?\s+{_NAME}\b",
-    rf"\b{_NAME}\s*,\s*(?:can|could|would|will) you\b",
+# Addressing someone who is expected to answer next ("Priya, can you...?", "Hugo, the update?")
+# (?i:...) makes the cue words case-insensitive while names still need a capital letter.
+_FORWARD_RES = [re.compile(p) for p in (
+    rf"(?:^|[.!?]\s+)(?i:okay|ok|so|and|right|great|hey|hi|also)?[, ]*{_NAME}\s*,\s*(?i:can|could|would|will|are|is|do|did|what|how|when|where|you|your|any|we|should|shall|want)\b",
+    rf"(?:^|[.!?]\s+)(?i:okay|ok|so|and|right|great|hey|hi|also)?[, ]*{_NAME}\s*,[^.!?]*\?",
+    rf"\b(?i:over to you|go ahead|you're up|what do you think|your turn)\s*,?\s+{_NAME}\b",
+    rf"\b{_NAME}\s*,\s*(?i:can|could|would|will) you\b",
     rf",\s*{_NAME}\s*\?\s*$",
+    rf"^\s*{_NAME}\s*\?\s*$",
 )]
+# Reacting to someone who just spoke ("Thanks, Ravi.", "Good point, Zara")
+_BACKWARD_RES = [re.compile(p) for p in (
+    rf"\b(?i:thanks|thank you|thx|good point|agreed|nice|great|fair|noted)\s*,?\s+{_NAME}\b",
+)]
+_ADDRESS_RES = _FORWARD_RES + _BACKWARD_RES
 
 
 def is_generic(label: str) -> bool:
@@ -62,16 +73,25 @@ def _names(text: str, patterns) -> List[str]:
 def name_speakers(utts: List[Utterance], min_votes: int = 1) -> Dict[str, str]:
     """Return {generic label: name} and rewrite the utterances in place."""
     votes: Dict[str, Counter] = defaultdict(Counter)
+    addressed_by: Dict[str, set] = defaultdict(set)
     for i, u in enumerate(utts):
         if is_generic(u.speaker):
             for n in _names(u.text, _SELF_RES):
                 votes[u.speaker][n] += 3  # self-introductions are strong evidence
-        addressed = _names(u.text, _ADDRESS_RES)
-        if addressed:
+        forward = _names(u.text, _FORWARD_RES)
+        if forward:
             nxt = next((v for v in utts[i + 1:i + 3] if v.speaker != u.speaker), None)
             if nxt is not None and is_generic(nxt.speaker):
-                for n in addressed:
+                for n in forward:
                     votes[nxt.speaker][n] += 1
+        backward = _names(u.text, _BACKWARD_RES)
+        if backward:
+            prv = next((v for v in reversed(utts[max(0, i - 2):i]) if v.speaker != u.speaker), None)
+            if prv is not None and is_generic(prv.speaker):
+                for n in backward:
+                    votes[prv.speaker][n] += 1
+        for n in forward + backward:
+            addressed_by[n].add(u.speaker)  # you don't address yourself by name
 
     # assign greedily by strongest vote, one name per label and one label per name
     cands: List[Tuple[int, str, str]] = sorted(
@@ -79,10 +99,39 @@ def name_speakers(utts: List[Utterance], min_votes: int = 1) -> Dict[str, str]:
     mapping: Dict[str, str] = {}
     used = {u.speaker for u in utts if not is_generic(u.speaker)}
     for c, label, name in cands:
-        if c < min_votes or label in mapping or name in used:
+        if c < min_votes or label in mapping or name in used or label in addressed_by[name]:
             continue
         mapping[label] = name
         used.add(name)
+
+    # Elimination. The pool is every name someone addressed directly (so probably present).
+    # A label can't be a name it addressed or talked about. When the remaining labels and
+    # names pair up in only one way, assign it.
+    mentions: Dict[str, set] = defaultdict(set)
+    for u in utts:
+        for n in re.findall(_NAME, u.text):
+            mentions[u.speaker].add(n)
+    labels_left = [lb for lb in dict.fromkeys(u.speaker for u in utts) if is_generic(lb) and lb not in mapping
+                   and not lb.lower().startswith("unknown")]
+    names_left = [n for n in addressed_by if n not in used]
+    changed = True
+    while changed and labels_left and names_left:
+        changed = False
+        if len(labels_left) == len(names_left):
+            for lb in list(labels_left):
+                cands = [n for n in names_left if n not in mentions[lb]]
+                if len(cands) == 1:
+                    mapping[lb] = cands[0]
+                    labels_left.remove(lb)
+                    names_left.remove(cands[0])
+                    changed = True
+        for n in list(names_left):
+            homes = [lb for lb in labels_left if n not in mentions[lb]]
+            if len(homes) == 1:  # everyone else talked about or to this person
+                mapping[homes[0]] = n
+                labels_left.remove(homes[0])
+                names_left.remove(n)
+                changed = True
     for u in utts:
         u.speaker = mapping.get(u.speaker, u.speaker)
     return mapping
@@ -131,3 +180,79 @@ def assign_speakers(segments: List[Tuple[float, float, str]],
             pretty[best] = f"Speaker {len(pretty) + 1}"
         out.append((pretty.get(best, "Unknown"), text, start))
     return out
+
+
+# ------------------------------------------------------------------ LLM-assisted naming
+
+SPEAKER_SYSTEM = """You identify who is who in a meeting transcript where speakers are labelled "Speaker 1", "Speaker 2" and so on.
+
+For each generic label, decide which real person it is, using only evidence in the transcript:
+someone being addressed by name and that label answering, someone introducing themselves, someone
+being thanked right after that label spoke, or other speakers referring to what that person just said.
+A speaker almost never says their own name, so a label that mentions a name is usually not that person.
+
+Return name null when the transcript does not make it clear. A wrong name is much worse than null.
+For every name you give, quote the exact transcript text (without the speaker label) that shows it."""
+
+
+def llm_name_speakers(utts: List[Utterance], llm, known: Optional[Dict[str, str]] = None) -> Dict[str, str]:
+    """Name the labels the rules left generic, with a free LLM (Ollama / Groq / Gemini).
+
+    `llm` is any extractor with a `structured(system, user, model_cls)` method. Every
+    answer is checked: the name must appear in the transcript, the quote must be real and
+    contain the name, and no name may go to two labels. Rewrites `utts` in place.
+    """
+    from pydantic import BaseModel, ConfigDict
+
+    from .evidence import norm
+    from .transcript import render_numbered
+
+    class Guess(BaseModel):
+        model_config = ConfigDict(extra="forbid")
+        label: str
+        name: Optional[str]
+        quote: Optional[str]
+
+    class Guesses(BaseModel):
+        model_config = ConfigDict(extra="forbid")
+        speakers: List[Guess]
+
+    labels = [lb for lb in dict.fromkeys(u.speaker for u in utts) if is_generic(lb)
+              and not lb.lower().startswith("unknown")]
+    if not labels or not hasattr(llm, "structured"):
+        return {}
+    taken = {u.speaker for u in utts if not is_generic(u.speaker)}
+    user = (f"Labels to identify: {', '.join(labels)}\n"
+            f"Already identified (do not reuse these names): {', '.join(sorted(taken)) or 'none'}\n\n"
+            f"<transcript>\n{render_numbered(utts)}\n</transcript>")
+    try:
+        res = llm.structured(SPEAKER_SYSTEM, user, Guesses)
+    except Exception:
+        return {}
+
+    full = norm(" ".join(u.text for u in utts))
+    mapping: Dict[str, str] = {}
+    for g in res.speakers:
+        if g.label not in labels or not g.name or not g.quote or g.label in mapping:
+            continue
+        name = g.name.strip().split()[0]
+        if (name in taken or name in mapping.values() or name in _NOT_NAMES
+                or norm(name) not in full.split() or norm(g.quote) not in full
+                or norm(name) not in norm(g.quote).split()):
+            continue
+        # the label itself saying the name is evidence against, unless it is an introduction
+        own = norm(" ".join(u.text for u in utts if u.speaker == g.label))
+        if norm(name) in own.split() and name not in _names(" ".join(u.text for u in utts if u.speaker == g.label), _SELF_RES):
+            continue
+        mapping[g.label] = name
+    for u in utts:
+        u.speaker = mapping.get(u.speaker, u.speaker)
+    return mapping
+
+
+def identify_speakers(utts: List[Utterance], llm=None) -> Dict[str, str]:
+    """Rules first (precise), then the LLM for what is left, if one is given."""
+    mapping = name_speakers(utts)
+    if llm is not None:
+        mapping.update(llm_name_speakers(utts, llm))
+    return mapping

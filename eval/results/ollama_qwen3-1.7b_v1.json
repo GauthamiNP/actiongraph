@@ -1,0 +1,240 @@
+{
+  "extractor": "ollama:qwen3-1.7b:v1",
+  "strict_owner": false,
+  "subset": "quick",
+  "n_meetings": 5,
+  "overall": {
+    "precision": 0.739,
+    "recall": 0.739,
+    "f1": 0.739,
+    "tp": 17,
+    "fp": 6,
+    "fn": 6
+  },
+  "explicit": {
+    "precision": 0.75,
+    "recall": 0.75,
+    "f1": 0.75,
+    "tp": 9,
+    "fp": 3,
+    "fn": 3
+  },
+  "implicit": {
+    "precision": 0.727,
+    "recall": 0.727,
+    "f1": 0.727,
+    "tp": 8,
+    "fp": 3,
+    "fn": 3
+  },
+  "hallucination_rate": 0.043,
+  "n_predicted": 23,
+  "matched_accuracy": {
+    "owner": 0.941,
+    "deadline": 0.529,
+    "type": 0.647
+  },
+  "review_routing": {
+    "false_positives_sent_to_review": 0.833,
+    "true_positives_auto_accepted": 0.471
+  },
+  "per_meeting": [
+    {
+      "meeting": "2026-11-02_sprint-planning.txt",
+      "precision": 1.0,
+      "recall": 0.8,
+      "f1": 0.889,
+      "tp": 4,
+      "fp": 0,
+      "fn": 1
+    },
+    {
+      "meeting": "2026-11-17_marketing-sync.txt",
+      "precision": 0.75,
+      "recall": 0.75,
+      "f1": 0.75,
+      "tp": 3,
+      "fp": 1,
+      "fn": 1
+    },
+    {
+      "meeting": "2026-12-01_platform-weekly.txt",
+      "precision": 0.75,
+      "recall": 0.6,
+      "f1": 0.667,
+      "tp": 3,
+      "fp": 1,
+      "fn": 2
+    },
+    {
+      "meeting": "2026-12-03_launch-planning.txt",
+      "precision": 0.667,
+      "recall": 0.8,
+      "f1": 0.727,
+      "tp": 4,
+      "fp": 2,
+      "fn": 1
+    },
+    {
+      "meeting": "2026-12-07_research-sync.txt",
+      "precision": 0.6,
+      "recall": 0.75,
+      "f1": 0.667,
+      "tp": 3,
+      "fp": 2,
+      "fn": 1
+    }
+  ],
+  "errors": [
+    {
+      "meeting": "2026-11-02_sprint-planning.txt",
+      "kind": "missed",
+      "action": "Look at the flaky payment webhook tests",
+      "owner": "Carlos",
+      "deadline": null,
+      "type": "implicit",
+      "lines": [
+        14
+      ]
+    },
+    {
+      "meeting": "2026-11-17_marketing-sync.txt",
+      "kind": "false_positive",
+      "action": "I'll reach out to a couple of customers who'd talk.",
+      "owner": "Noah",
+      "deadline": "2026-12-05",
+      "type": "explicit",
+      "lines": [],
+      "fabricated": true,
+      "needs_review": true,
+      "confidence": 0.17
+    },
+    {
+      "meeting": "2026-11-17_marketing-sync.txt",
+      "kind": "missed",
+      "action": "Reach out to customers for quotes",
+      "owner": "Noah",
+      "deadline": null,
+      "type": "explicit",
+      "lines": [
+        5,
+        6
+      ]
+    },
+    {
+      "meeting": "2026-12-01_platform-weekly.txt",
+      "kind": "false_positive",
+      "action": "look at the build time",
+      "owner": "Maya",
+      "deadline": "2026-01-01",
+      "type": "implicit",
+      "lines": [
+        11
+      ],
+      "fabricated": false,
+      "needs_review": true,
+      "confidence": 0.404
+    },
+    {
+      "meeting": "2026-12-01_platform-weekly.txt",
+      "kind": "missed",
+      "action": "Update the on-call runbook with new alert links",
+      "owner": "Tom",
+      "deadline": "2026-12-07",
+      "type": "explicit",
+      "lines": [
+        14
+      ]
+    },
+    {
+      "meeting": "2026-12-01_platform-weekly.txt",
+      "kind": "missed",
+      "action": "Check whether Grafana dashboards survived the staging upgrade",
+      "owner": "Ravi",
+      "deadline": null,
+      "type": "implicit",
+      "lines": [
+        15
+      ]
+    },
+    {
+      "meeting": "2026-12-03_launch-planning.txt",
+      "kind": "false_positive",
+      "action": "Alex will finalize the launch date as December 17th.",
+      "owner": "Alex",
+      "deadline": "2026-12-17",
+      "type": "explicit",
+      "lines": [
+        8
+      ],
+      "fabricated": false,
+      "needs_review": false,
+      "confidence": 0.722
+    },
+    {
+      "meeting": "2026-12-03_launch-planning.txt",
+      "kind": "false_positive",
+      "action": "Jordan will discuss the idea of a beta with ten customers next week.",
+      "owner": "Jordan",
+      "deadline": "2026-12-17",
+      "type": "implicit",
+      "lines": [
+        17
+      ],
+      "fabricated": false,
+      "needs_review": true,
+      "confidence": 0.404
+    },
+    {
+      "meeting": "2026-12-03_launch-planning.txt",
+      "kind": "missed",
+      "action": "Pull a list of candidate beta customers",
+      "owner": "Lena",
+      "deadline": null,
+      "type": "implicit",
+      "lines": [
+        19
+      ]
+    },
+    {
+      "meeting": "2026-12-07_research-sync.txt",
+      "kind": "false_positive",
+      "action": "Nora: Can someone dig into that?",
+      "owner": null,
+      "deadline": null,
+      "type": "implicit",
+      "lines": [
+        3
+      ],
+      "fabricated": false,
+      "needs_review": true,
+      "confidence": 0.218
+    },
+    {
+      "meeting": "2026-12-07_research-sync.txt",
+      "kind": "false_positive",
+      "action": "Nora: Yes, please do.",
+      "owner": "Ken",
+      "deadline": null,
+      "type": "explicit",
+      "lines": [
+        8
+      ],
+      "fabricated": false,
+      "needs_review": true,
+      "confidence": 0.65
+    },
+    {
+      "meeting": "2026-12-07_research-sync.txt",
+      "kind": "missed",
+      "action": "Ask Omar for GPU quota",
+      "owner": "Ken",
+      "deadline": null,
+      "type": "explicit",
+      "lines": [
+        11
+      ]
+    }
+  ],
+  "seconds": 407.8
+}

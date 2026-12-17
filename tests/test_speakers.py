@@ -39,3 +39,24 @@ def test_rename_speaker(tmp_path):
     m = s.meeting(mid)
     assert m["actions"][0]["owner"] == "Ana" and m["actions"][0]["evidence"][0]["speaker"] == "Ana"
     assert "Ana" in m["participants"] and m["transcript"][0]["speaker"] == "Ana"
+
+
+class FakeLLM:
+    def __init__(self, answer):
+        self.answer = answer
+
+    def structured(self, system, user, model_cls):
+        return model_cls.model_validate(self.answer)
+
+
+def test_llm_naming_is_verified():
+    from actiongraph.speakers import llm_name_speakers
+    utts = parse_text("Speaker 1: Morning. Is the deploy done, Sam?\nSpeaker 2: Yes, done.\n"
+                      "Speaker 3: I'll fix the docs.")
+    ans = {"speakers": [
+        {"label": "Speaker 2", "name": "Sam", "quote": "Is the deploy done, Sam?"},
+        {"label": "Speaker 3", "name": "Kim", "quote": "Kim will fix the docs"},  # invented quote
+        {"label": "Speaker 1", "name": "Sam", "quote": "Is the deploy done, Sam?"},  # duplicate name
+    ]}
+    assert llm_name_speakers(utts, FakeLLM(ans)) == {"Speaker 2": "Sam"}
+    assert [u.speaker for u in utts] == ["Speaker 1", "Sam", "Speaker 3"]

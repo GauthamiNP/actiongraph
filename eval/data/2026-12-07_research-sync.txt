@@ -1,0 +1,11 @@
+Nora: So the eval numbers dropped after the last change.
+Ken: Hmm, could be the tokenizer update.
+Nora: Can someone dig into that?
+Ken: I can take a look.
+Nora: Thanks. Also the paper deadline is the eighteenth.
+Leila: I'll have the related work section done by Friday.
+Ken: I should probably rerun the baselines too.
+Nora: Yes, please do.
+Leila: Should we add the ablation table?
+Nora: If there's time. Let's see where we are on Friday.
+Ken: I'll ask Omar for the GPU quota, he owes me one.

@@ -32,6 +32,7 @@ import json
 import os
 import re
 import sys
+import time
 from datetime import date
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -80,19 +81,59 @@ def match(preds: list, gold: list, strict_owner: bool) -> list:
     return pairs
 
 
-def evaluate(extractor, strict_owner: bool = False, verbose: bool = False) -> dict:
+def _paths(quick: bool) -> list:
+    paths = sorted(glob.glob(os.path.join(DATA, "*.txt")))
+    if quick:
+        paths = [p for p in paths if json.load(open(p[:-4] + ".gold.json")).get("quick")]
+    return paths
+
+
+def extract_all(extractor, paths: list, cache_dir: str | None = None, workers: int = 1,
+                progress: bool = True) -> dict:
+    """{path: MeetingExtraction}. Cached per meeting, so an interrupted run resumes."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    from actiongraph.schema import MeetingExtraction
+
+    if cache_dir:
+        cache_dir = os.path.join(cache_dir, re.sub(r"[^A-Za-z0-9._-]+", "_", extractor.name))
+        os.makedirs(cache_dir, exist_ok=True)
+
+    def one(path):
+        cp = os.path.join(cache_dir, os.path.basename(path)[:-4] + ".json") if cache_dir else None
+        if cp and os.path.exists(cp):
+            return path, MeetingExtraction.model_validate_json(open(cp).read()), True
+        gold_doc = json.load(open(path[:-4] + ".gold.json"))
+        utts = parse_text(open(path, encoding="utf-8").read())
+        ctx = MeetingContext(gold_doc["title"], date.fromisoformat(gold_doc["meeting_date"]))
+        t0 = time.time()
+        res = extractor.extract(utts, ctx)
+        if cp:
+            open(cp, "w").write(res.model_dump_json())
+        if progress and time.time() - t0 >= 1:
+            print(f"  {os.path.basename(path)}: {len(res.action_items)} items in {time.time() - t0:.0f}s",
+                  file=sys.stderr, flush=True)
+        return path, res, False
+
+    with ThreadPoolExecutor(max_workers=max(1, workers)) as pool:
+        return {p: r for p, r, _ in pool.map(one, paths)}
+
+
+def evaluate(extractor, strict_owner: bool = False, verbose: bool = False, quick: bool = False,
+             cache_dir: str | None = None, workers: int = 1) -> dict:
     tot = {k: {"tp": 0, "fp": 0, "fn": 0, "tp_pred": 0} for k in ("all", "explicit", "implicit")}
     halluc = n_pred = 0
     owner_ok = deadline_ok = type_ok = n_match = 0
     fp_reviewed = fp_total = tp_auto = tp_total = 0
     per_meeting, errors = [], []
 
-    for path in sorted(glob.glob(os.path.join(DATA, "*.txt"))):
+    paths = _paths(quick)
+    results = extract_all(extractor, paths, cache_dir, workers)
+    for path in paths:
         gold_doc = json.load(open(path[:-4] + ".gold.json"))
         utts = parse_text(open(path, encoding="utf-8").read())
         people = {p.lower() for p in participants(utts)}
-        ctx = MeetingContext(gold_doc["title"], date.fromisoformat(gold_doc["meeting_date"]))
-        result = extractor.extract(utts, ctx)
+        result = results[path]
 
         preds = []
         for item in result.action_items:
@@ -135,6 +176,7 @@ def evaluate(extractor, strict_owner: bool = False, verbose: bool = False) -> di
         per_meeting.append({"meeting": os.path.basename(path), **prf(m_tp, m_fp, m_fn)})
 
     report = {"extractor": extractor.name, "strict_owner": strict_owner,
+              "subset": "quick" if quick else "full", "n_meetings": len(paths),
               "overall": prf(**tot["all"]),
               "explicit": prf(**tot["explicit"]),
               "implicit": prf(**tot["implicit"]),
@@ -152,7 +194,7 @@ def evaluate(extractor, strict_owner: bool = False, verbose: bool = False) -> di
 
 
 def fmt(r: dict) -> str:
-    rows = [f"Extractor: {r['extractor']}  (strict owner: {r['strict_owner']})", "",
+    rows = [f"Extractor: {r['extractor']}  ({r['n_meetings']} meetings, {r['subset']} set; strict owner: {r['strict_owner']})", "",
             f"{'slice':<10}{'P':>8}{'R':>8}{'F1':>8}{'TP':>6}{'FP':>6}{'FN':>6}"]
     for k in ("overall", "explicit", "implicit"):
         m = r[k]
@@ -171,8 +213,13 @@ def main():
     ap.add_argument("--strict-owner", action="store_true")
     ap.add_argument("--out")
     ap.add_argument("-v", "--verbose", action="store_true")
+    ap.add_argument("--quick", action="store_true", help="5-meeting subset for a fast check")
+    ap.add_argument("--workers", type=int, default=1, help="parallel requests (hosted APIs)")
+    ap.add_argument("--no-cache", action="store_true", help="ignore cached extractions in eval/cache/")
     args = ap.parse_args()
-    r = evaluate(get_extractor(args.extractor), args.strict_owner)
+    cache = None if args.no_cache else os.path.join(os.path.dirname(os.path.abspath(__file__)), "cache")
+    r = evaluate(get_extractor(args.extractor), args.strict_owner, quick=args.quick,
+                 cache_dir=cache, workers=args.workers)
     print(fmt(r))
     if args.verbose:
         for e in r["errors"]:

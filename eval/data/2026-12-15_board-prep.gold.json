@@ -1,0 +1,46 @@
+{
+ "title": "Board prep",
+ "series": "board",
+ "meeting_date": "2026-12-15",
+ "synthetic": true,
+ "actions": [
+  {
+   "action": "Do the financials slide",
+   "owner": "Felipe",
+   "deadline": "2026-12-15",
+   "type": "explicit",
+   "lines": [
+    2
+   ]
+  },
+  {
+   "action": "Rehearse the board Q&A with Clara",
+   "owner": "Felipe",
+   "deadline": "2026-12-16",
+   "type": "explicit",
+   "lines": [
+    5,
+    6,
+    7
+   ]
+  },
+  {
+   "action": "Add a slide on the new launch timeline",
+   "owner": "Hugo",
+   "deadline": "2026-12-16",
+   "type": "explicit",
+   "lines": [
+    10
+   ]
+  },
+  {
+   "action": "Send the final deck to the board",
+   "owner": "Clara",
+   "deadline": "2026-12-16",
+   "type": "explicit",
+   "lines": [
+    11
+   ]
+  }
+ ]
+}

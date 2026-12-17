@@ -118,9 +118,13 @@ By default ActionGraph picks the first free option available: Ollama if it is ru
 Owners come from who said "I'll do it", so speakers matter. For audio I do it in two free steps (`actiongraph/speakers.py`):
 
 1. **Who spoke when.** With `pip install -e ".[audio,diarize]"` and a free `HF_TOKEN` (after accepting the terms of [pyannote/speaker-diarization-3.1](https://huggingface.co/pyannote/speaker-diarization-3.1)), audio is diarized locally and each Whisper segment gets the speaker it overlaps most: "Speaker 1", "Speaker 2"...
-2. **Which speaker is who.** `name_speakers()` turns those labels into names from cues in the conversation: self-introductions ("I'm Ravi") and being addressed ("Priya, can you…?" followed by the next speaker's reply). This also runs on uploaded transcripts that only have "Speaker N" labels, such as exports from meeting tools.
+2. **Which speaker is who.** `identify_speakers()` turns those labels into names in two passes:
+   - **Rules** (`name_speakers()`), which are precise: self-introductions ("I'm Ravi"), being addressed ("Priya, can you…?" or "Hugo, the product update?" followed by the next speaker's reply), being thanked right after speaking ("Thanks, Pat"), and elimination (if everyone else talked to or about a person, the one remaining speaker is probably them).
+   - **The free LLM** (`llm_name_speakers()`), for labels the rules left open. Its answers are checked before use: the quote it gives must really be in the transcript and contain the name, a name can't go to two speakers, and a speaker who says a name is not assumed to be that person.
 
-Anything it can't name stays "Speaker N", and the Meetings tab lets me rename it by hand, which updates owners and evidence for that meeting. I measure this with `python eval/speaker_eval.py`, which anonymises my labelled transcripts and checks how many names come back. Right now it names **36.5%** of utterances correctly and **0%** wrongly: I chose to leave a speaker unnamed rather than guess, since a wrong owner is worse than an obvious gap.
+   This runs on audio and also on uploaded transcripts that only have "Speaker N" labels, such as exports from meeting tools.
+
+Anything it can't name stays "Speaker N", and the Meetings tab lets me rename it by hand, which updates owners and evidence for that meeting. I measure this with `python eval/speaker_eval.py` (add `--extractor ollama` for the LLM pass), which anonymises my 20 labelled transcripts and checks how many names come back. With rules alone it names **29.6%** of utterances correctly and **0%** wrongly. I chose to leave a speaker unnamed rather than guess, since a wrong owner is worse than an obvious gap. The LLM pass is there for larger models. With the tiny `qwen3:1.7b` it added no names, because its guesses failed the verification checks, and that is the intended behaviour.
 
 ## How I made it reliable
 
@@ -135,11 +139,18 @@ A missed commitment and an invented one are both costly in a task tracker, so I 
 ## Evaluation
 
 ```bash
-python eval/run_eval.py --extractor ollama -v        # one extractor, with every error listed
-python eval/benchmark.py baseline ollama groq gemini  # compare several, writes eval/RESULTS.md
+python eval/benchmark.py --quick ollama               # first number in ~5 minutes on a laptop (5 meetings)
+python eval/benchmark.py baseline ollama groq gemini  # full comparison, writes eval/RESULTS.md
+python eval/run_eval.py --extractor ollama -v         # one extractor, with every error listed
 ```
 
-I put together a labelled set (`eval/data/*.gold.json`) of 8 transcripts with 37 gold action items (25 explicit, 12 implicit, plus one optional). I wrote them to include the cases I expected to be hard: requests accepted by someone else ("can you…?" / "consider it done"), commitments with no "I'll" ("That's on me", "Leave it with me", "On it"), reassignments mid-meeting, things already done, hedged non-commitments ("maybe after"), and first-person statements that are not tasks ("I'll be out next week", "I'll say this up front").
+Benchmarks are built to be cheap to run on free resources:
+- `--quick` scores a 5-meeting subset chosen to cover the hard cases.
+- Every meeting's extraction is cached in `eval/cache/`, so an interrupted run picks up where it stopped and re-scoring is instant (`--no-cache` to redo).
+- Hosted free APIs run 4 meetings in parallel (`--workers`).
+- For Ollama I turn off the "thinking" step of reasoning models like qwen3 (`ACTIONGRAPH_OLLAMA_THINK=1` turns it back on). In my test this cut one meeting from 195 s to 111 s on a CPU.
+
+I put together a labelled set (`eval/data/*.gold.json`) of **20 meetings with 81 gold action items** (58 explicit, 23 implicit, plus two optional ones that are neither rewarded nor penalised). The meetings are synthetic but varied: sprint planning, a 1:1, an incident review, a customer call, a board prep, a stand-up and more, with fillers and false starts. I wrote them to include the cases I expected to be hard: requests accepted by someone else ("can you…?" / "consider it done"), commitments with no "I'll" ("That's on me", "Leave it with me", "On it"), reassignments and declined requests ("I'd rather not… Maybe Mei?"), conditional offers ("if I get a free hour"), things already done, hedged non-commitments ("maybe after"), and first-person statements that are not tasks ("I'll be out next week", "I'll say this up front").
 
 **Matching.** I pair predicted and gold items one-to-one when their evidence lines overlap, ranked by line overlap plus action-text word overlap. `--strict-owner` also requires the owner to match.
 
@@ -149,15 +160,17 @@ I put together a labelled set (`eval/data/*.gold.json`) of 8 transcripts with 37
 - Owner, deadline and type accuracy on matched pairs.
 - Review routing: share of false positives the confidence gate sent to review, and share of true positives auto-accepted.
 
-**Results so far.** I started with a rule-based baseline (`eval/results/baseline.json`):
+**Results so far.** Full numbers are in [`eval/RESULTS.md`](eval/RESULTS.md) (full set) and [`eval/RESULTS-quick.md`](eval/RESULTS-quick.md) (quick subset), which `eval/benchmark.py` regenerates.
 
-| slice | P | R | F1 |
-|---|---|---|---|
-| overall | 0.767 | 0.892 | 0.825 |
-| explicit | 0.743 | 0.840 | 0.788 |
-| implicit | 0.875 | 1.000 | 0.933 |
+| extractor | set | F1 | explicit F1 | implicit F1 | hallucination | deadline acc |
+|---|---|---|---|---|---|---|
+| rule-based baseline | full (20) | 0.881 | 0.883 | 0.892 | 0.000 | 0.58 |
+| rule-based baseline | quick (5) | 0.851 | 0.903 | 0.787 | 0.000 | 0.65 |
+| Ollama `qwen3:1.7b` (tiny model, CPU only) | quick (5) | 0.739 | 0.750 | 0.727 | 0.043 | 0.53 |
 
-Hallucination rate 0.000 (the baseline only quotes sentences verbatim), deadline accuracy 0.61, type accuracy 0.79, and only 10% of its false positives reach review. The LLM numbers go in [`eval/RESULTS.md`](eval/RESULTS.md), which `eval/benchmark.py` regenerates; extractors without a key or a running Ollama are skipped and listed there. Because the set is small, I treat differences of a few points as noise. Next, I plan to grow it (for example with excerpts from the AMI or ICSI meeting corpora) before tuning prompts against it.
+The tiny-model row is a smoke test I ran on a machine without a GPU (about 80 s per meeting). It shows the LLM path works end to end. Its useful signal is review routing: 83% of its false positives went to the review queue, versus 25% for the baseline. The default `qwen3:8b` on a Mac is the real comparison, and running `python eval/benchmark.py --quick baseline ollama` adds it to `eval/RESULTS-quick.md`.
+
+What I take from these so far: the baseline looks strong on F1 because my matching is lenient (any overlap with the gold evidence lines counts) and because it simply copies sentences, so it can't hallucinate. Its weak spots are deadlines (58% right) and summaries, decisions and blockers, which it doesn't produce at all. Because the set is small and synthetic, I treat differences of a few points as noise. Next I'd add real meetings, for example excerpts from the AMI meeting corpus (CC BY 4.0), and a stricter matching mode that also checks the action text.
 
 ## Docker
 

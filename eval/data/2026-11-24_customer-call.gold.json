@@ -1,0 +1,46 @@
+{
+ "title": "Customer call: SSO",
+ "series": "customers",
+ "meeting_date": "2026-11-24",
+ "synthetic": true,
+ "actions": [
+  {
+   "action": "Email the metadata XML",
+   "owner": "Client",
+   "deadline": "2026-11-24",
+   "type": "explicit",
+   "lines": [
+    4,
+    5
+   ]
+  },
+  {
+   "action": "Test the SSO config and get back to the client",
+   "owner": "Victor",
+   "deadline": "2026-11-26",
+   "type": "explicit",
+   "lines": [
+    6
+   ]
+  },
+  {
+   "action": "Set up a follow-up call",
+   "owner": "Rita",
+   "deadline": null,
+   "type": "explicit",
+   "lines": [
+    7
+   ]
+  },
+  {
+   "action": "Get the invoice address fixed with finance",
+   "owner": "Rita",
+   "deadline": null,
+   "type": "implicit",
+   "lines": [
+    8,
+    9
+   ]
+  }
+ ]
+}

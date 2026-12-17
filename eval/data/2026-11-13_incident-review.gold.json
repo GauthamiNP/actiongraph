@@ -1,0 +1,36 @@
+{
+ "title": "Incident review",
+ "series": "incidents",
+ "meeting_date": "2026-11-13",
+ "synthetic": true,
+ "actions": [
+  {
+   "action": "Add alerting on the cert rotation job",
+   "owner": "Sam",
+   "deadline": "2026-11-18",
+   "type": "explicit",
+   "lines": [
+    3,
+    4
+   ]
+  },
+  {
+   "action": "Fix the out-of-date runbook",
+   "owner": "Pat",
+   "deadline": null,
+   "type": "explicit",
+   "lines": [
+    5
+   ]
+  },
+  {
+   "action": "Publish the incident review to the eng channel",
+   "owner": "Ola",
+   "deadline": "2026-11-13",
+   "type": "explicit",
+   "lines": [
+    10
+   ]
+  }
+ ]
+}

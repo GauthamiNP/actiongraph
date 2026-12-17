@@ -1,0 +1,14 @@
+Kofi: We need to pick the observability vendor today.
+Elena: I compared three. Vendor B is cheapest and has the tracing we need.
+Kofi: Any objections to Vendor B?
+Sanjay: None from me.
+Kofi: Then it's Vendor B. Decision made.
+Elena: I'll start the procurement paperwork tomorrow.
+Kofi: Sanjay, the security review, can you get that going?
+Sanjay: Yep, I'll send them the questionnaire by Monday.
+Elena: Do we need legal on the contract?
+Kofi: Probably. I'll loop in legal.
+Sanjay: Also, we should migrate the old dashboards at some point.
+Kofi: Yes, but not now, that's next quarter.
+Elena: I'll keep a list of the dashboards we'd need to move, just so we have it.
+Kofi: Great, thanks everyone.

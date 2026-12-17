@@ -86,6 +86,9 @@ class ClaudeExtractor:
 OLLAMA_HOST = os.environ.get("OLLAMA_HOST", "http://localhost:11434").rstrip("/")
 OLLAMA_MODEL = os.environ.get("ACTIONGRAPH_OLLAMA_MODEL", "qwen3:8b")
 OLLAMA_NUM_CTX = int(os.environ.get("ACTIONGRAPH_OLLAMA_NUM_CTX", "16384"))
+# Reasoning models (qwen3, deepseek-r1...) "think" before answering by default, which is
+# slow on a laptop. Off by default; set ACTIONGRAPH_OLLAMA_THINK=1 to compare.
+OLLAMA_THINK = os.environ.get("ACTIONGRAPH_OLLAMA_THINK", "0") == "1"
 
 
 def _http_post_json(url: str, body: dict, timeout: float) -> dict:
@@ -129,29 +132,35 @@ class OllamaExtractor:
     """
 
     def __init__(self, model: str = OLLAMA_MODEL, host: str = OLLAMA_HOST, num_ctx: int = OLLAMA_NUM_CTX,
-                 timeout: float = 900, post=None, retries: int = 1):
+                 timeout: float = 900, post=None, retries: int = 1, think: bool = OLLAMA_THINK):
+        self.think = think
         self.model, self.host, self.num_ctx, self.timeout, self.retries = model, host, num_ctx, timeout, retries
         self.post = post or _http_post_json
         self.schema = MeetingExtraction.model_json_schema()
-        self.name = f"ollama:{model}:{PROMPT_VERSION}"
+        self.name = f"ollama:{model}{':think' if think else ''}:{PROMPT_VERSION}"
 
     def extract(self, utts: List[Utterance], ctx: MeetingContext) -> MeetingExtraction:
-        import urllib.error
-
-        from pydantic import ValidationError
-
         user = build_user_prompt(
             render_numbered(utts), ctx.title, ctx.meeting_date.isoformat(),
             ctx.meeting_date.strftime("%A"), participants(utts), ctx.open_actions,
         )
+        return self.structured(SYSTEM_PROMPT, user, MeetingExtraction)
+
+    def structured(self, system: str, user: str, model_cls):
+        """One schema-constrained call; returns a validated `model_cls` instance."""
+        import urllib.error
+
+        from pydantic import ValidationError
+
         body = {
             "model": self.model,
-            "messages": [{"role": "system", "content": SYSTEM_PROMPT},
+            "messages": [{"role": "system", "content": system},
                          {"role": "user", "content": user + "\n\nRespond with JSON matching the schema."}],
-            "format": self.schema,
+            "format": model_cls.model_json_schema(),
             "stream": False,
             # Ollama's default context (2-4k tokens) silently truncates long transcripts.
             "options": {"temperature": 0, "num_ctx": self.num_ctx},
+            "think": self.think,
         }
         last_err: Exception | None = None
         for _ in range(self.retries + 1):
@@ -161,18 +170,25 @@ class OllamaExtractor:
                 if e.code == 404:
                     raise ExtractionError(f"Ollama model '{self.model}' is not pulled. "
                                           f"Run `ollama pull {self.model}`, or use --extractor baseline.") from e
-                raise ExtractionError(f"Ollama returned HTTP {e.code}: {e.read().decode(errors='replace')[:300]}") from e
+                detail = e.read().decode(errors="replace")[:300]
+                if "think" in detail.lower() and "think" in body:
+                    body.pop("think")
+                    continue
+                raise ExtractionError(f"Ollama returned HTTP {e.code}: {detail}") from e
             except OSError as e:
                 raise ExtractionError(
                     f"Could not reach Ollama at {self.host}. Is it running (`ollama serve`) and is "
                     f"the model pulled (`ollama pull {self.model}`)? ({e})") from e
             if "error" in resp:
+                if "think" in str(resp["error"]).lower() and "think" in body:
+                    body.pop("think")  # model has no thinking switch: retry without it
+                    continue
                 raise ExtractionError(f"Ollama error: {resp['error']}")
             if resp.get("done_reason") == "length":
                 last_err = ExtractionError("Ollama output was cut off; raise ACTIONGRAPH_OLLAMA_NUM_CTX.")
                 continue
             try:
-                return MeetingExtraction.model_validate_json(resp["message"]["content"])
+                return model_cls.model_validate_json(resp["message"]["content"])
             except (ValidationError, KeyError) as e:
                 last_err = e
         raise ExtractionError(f"Ollama returned output that does not match the schema: {last_err}")
@@ -230,23 +246,28 @@ class OpenAICompatExtractor:
             return {"error": {"status": e.code, "message": e.read().decode(errors="replace")[:500]}}
 
     def extract(self, utts: List[Utterance], ctx: MeetingContext) -> MeetingExtraction:
-        import json
-        from pydantic import ValidationError
-
         user = build_user_prompt(
             render_numbered(utts), ctx.title, ctx.meeting_date.isoformat(),
             ctx.meeting_date.strftime("%A"), participants(utts), ctx.open_actions,
         )
+        return self.structured(SYSTEM_PROMPT, user, MeetingExtraction)
+
+    def structured(self, system: str, user: str, model_cls):
+        """One schema-constrained call; returns a validated `model_cls` instance."""
+        import json
+        from pydantic import ValidationError
+
+        schema = model_cls.model_json_schema()
         strict_fmt = {"type": "json_schema",
-                      "json_schema": {"name": "MeetingExtraction", "strict": True, "schema": self.schema}}
+                      "json_schema": {"name": model_cls.__name__, "strict": True, "schema": schema}}
         json_mode_note = ("\n\nReply with a single JSON object that matches this JSON schema:\n"
-                          + json.dumps(self.schema))
+                          + json.dumps(schema))
         modes = [(strict_fmt, ""), ({"type": "json_object"}, json_mode_note)]
         last_err: object = None
         for fmt, extra in modes:
             for _ in range(self.retries + 1):
                 body = {"model": self.model, "temperature": 0, "response_format": fmt,
-                        "messages": [{"role": "system", "content": SYSTEM_PROMPT},
+                        "messages": [{"role": "system", "content": system},
                                      {"role": "user", "content": user + extra}]}
                 resp = self.post(f"{self.base_url}/chat/completions", body, self.timeout)
                 if "error" in resp:
@@ -263,7 +284,7 @@ class OpenAICompatExtractor:
                     last_err = "output cut off (finish_reason=length)"
                     continue
                 try:
-                    return MeetingExtraction.model_validate_json(choice["message"]["content"] or "")
+                    return model_cls.model_validate_json(choice["message"]["content"] or "")
                 except (ValidationError, KeyError, TypeError) as e:
                     last_err = e
         raise ExtractionError(f"{self.provider} did not return valid structured output: {last_err}")

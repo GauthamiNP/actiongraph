@@ -1,0 +1,47 @@
+{
+ "title": "Research sync",
+ "series": "research",
+ "meeting_date": "2026-12-07",
+ "synthetic": true,
+ "actions": [
+  {
+   "action": "Investigate the eval drop (tokenizer?)",
+   "owner": "Ken",
+   "deadline": null,
+   "type": "implicit",
+   "lines": [
+    3,
+    4
+   ]
+  },
+  {
+   "action": "Finish the related work section",
+   "owner": "Leila",
+   "deadline": "2026-12-11",
+   "type": "explicit",
+   "lines": [
+    6
+   ]
+  },
+  {
+   "action": "Rerun the baselines",
+   "owner": "Ken",
+   "deadline": null,
+   "type": "implicit",
+   "lines": [
+    7,
+    8
+   ]
+  },
+  {
+   "action": "Ask Omar for GPU quota",
+   "owner": "Ken",
+   "deadline": null,
+   "type": "explicit",
+   "lines": [
+    11
+   ]
+  }
+ ],
+ "quick": true
+}

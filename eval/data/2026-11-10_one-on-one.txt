@@ -1,0 +1,12 @@
+Hiro: So how's the migration going?
+Beth: Slow. I'm blocked on the schema review from the data team.
+Hiro: Want me to nudge them?
+Beth: That would help, yes.
+Hiro: Okay, I'll message their lead today.
+Beth: Also I was thinking of doing the conference talk in March.
+Hiro: Love that. Send me an abstract whenever you're ready, no rush.
+Beth: Sure, I'll draft something over the next couple of weeks.
+Hiro: And your promo packet, the deadline is the twentieth.
+Beth: Right, I'll have it to you by the eighteenth.
+Hiro: Great. Anything else?
+Beth: No, that's it.

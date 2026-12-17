@@ -1,0 +1,45 @@
+{
+ "title": "Release readiness",
+ "series": "release",
+ "meeting_date": "2026-12-02",
+ "synthetic": true,
+ "actions": [
+  {
+   "action": "Fix the two remaining QA bugs",
+   "owner": "Marco",
+   "deadline": "2026-12-03",
+   "type": "explicit",
+   "lines": [
+    4
+   ]
+  },
+  {
+   "action": "Review the release notes",
+   "owner": "Jin",
+   "deadline": "2026-12-02",
+   "type": "explicit",
+   "lines": [
+    7
+   ]
+  },
+  {
+   "action": "Add a feature flag for the new export",
+   "owner": "Marco",
+   "deadline": "2026-12-03",
+   "type": "explicit",
+   "lines": [
+    10
+   ]
+  },
+  {
+   "action": "Dry-run the rollback",
+   "owner": "Paula",
+   "deadline": "2026-12-04",
+   "type": "explicit",
+   "lines": [
+    12,
+    13
+   ]
+  }
+ ]
+}

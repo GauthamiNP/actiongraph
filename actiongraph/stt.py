@@ -4,7 +4,7 @@
     pip install "actiongraph[audio,diarize]"      # + automatic speaker identification
 
 With diarization on (default when pyannote is installed and HF_TOKEN is set), each
-segment gets a speaker label and `name_speakers()` then turns labels into names from
+segment gets a speaker label and the pipeline's `identify_speakers()` turns labels into names from
 cues like "Priya, can you...?" or "I'm Priya". Without it, speakers are "Unknown".
 """
 
@@ -13,7 +13,7 @@ from __future__ import annotations
 import os
 from typing import List, Optional
 
-from .speakers import assign_speakers, diarize, name_speakers
+from .speakers import assign_speakers, diarize
 from .transcript import Utterance, parse_segments
 
 WHISPER_MODEL = os.environ.get("ACTIONGRAPH_WHISPER_MODEL", "small")
@@ -40,7 +40,6 @@ def transcribe(audio_path: str, model_size: str = WHISPER_MODEL, diarize_speaker
         diarize_speakers = _diarization_available()
     if diarize_speakers:
         labelled = assign_speakers(segs, diarize(audio_path))
-        utts = parse_segments([{"speaker": sp, "text": t, "start": st} for sp, t, st in labelled])
-        name_speakers(utts)
-        return utts
+        # names are filled in by the pipeline (rules + LLM) when the meeting is processed
+        return parse_segments([{"speaker": sp, "text": t, "start": st} for sp, t, st in labelled])
     return parse_segments([{"speaker": "Unknown", "text": t, "start": st} for st, _e, t in segs])

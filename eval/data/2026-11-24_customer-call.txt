@@ -1,0 +1,10 @@
+Rita: Thanks for joining. You mentioned the SSO setup is failing.
+Client: Yes, our IdP rejects the assertion.
+Rita: Okay. Our engineer Victor is here.
+Victor: Hi. It's probably the clock skew setting. Can you send me your metadata XML?
+Client: Sure, I'll email it after the call.
+Victor: Then I'll test it on our side and get back to you by Thursday.
+Rita: And I'll set up a follow-up call for early next week.
+Client: One more thing, the invoice had the wrong address.
+Rita: Ah, sorry. Let me get that fixed with finance.
+Client: Great, thanks.

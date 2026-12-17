@@ -1,0 +1,15 @@
+Ava: Okay, sprint planning. Um, we have the search revamp and the billing bugs.
+Raj: So for search, I'll, uh, I'll build the new indexer this sprint, target is Friday.
+Ava: Friday the sixth, great.
+Mei: I can pair with Raj on the ranking part if that helps.
+Ava: Yes please, do that.
+Raj: Billing bug, the double charge one, I think Carlos fixed it already?
+Carlos: Yeah that shipped last Thursday. The proration bug is still open though.
+Ava: Carlos, can you take proration too?
+Carlos: Uh, I'd rather not, I'm on support rotation. Maybe Mei?
+Mei: Fine, I'll take proration. Give me until next Wednesday.
+Ava: Perfect. And I'll update the roadmap doc after this call.
+Raj: Should we also, like, write a postmortem for the double charge?
+Ava: Good idea, but let's skip it unless finance asks.
+Carlos: I might look at the flaky payment webhook tests if I get a free hour.
+Ava: Okay. Done, thanks.

@@ -1,0 +1,9 @@
+Ben: Yesterday I finished the auth refactor. Today I'm on code review.
+Chloe: I'm still on the importer. Blocked on the API key from partner.
+Ben: I'll chase the partner for the key.
+Diego: I'm out tomorrow, back Friday.
+Chloe: Diego, can you hand off the deploy script before you go?
+Diego: Yeah, I'll write a handoff note today.
+Ben: Also, CI is slow again.
+Chloe: Ugh. Maybe I'll look at caching after the importer.
+Ben: Cool, that's standup.

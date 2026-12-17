@@ -1,0 +1,10 @@
+Gwen: I want to talk about the team changes. Nothing is final yet.
+Theo: Are we merging with the platform team?
+Gwen: Possibly. I'll share more when I know more.
+Theo: Okay. I was going to propose a new on-call rotation.
+Gwen: Let's hold off on that until the reorg settles.
+Uma: Can I still hire for the open role?
+Gwen: Yes, keep going with that.
+Uma: Okay, I'll schedule the final interviews for next week then.
+Theo: I'll write up my on-call proposal anyway, just so it's ready.
+Gwen: Sure, no rush. Thanks all.

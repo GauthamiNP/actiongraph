@@ -1,0 +1,36 @@
+{
+ "title": "Team changes",
+ "series": "management",
+ "meeting_date": "2026-11-30",
+ "synthetic": true,
+ "actions": [
+  {
+   "action": "Share more on the team changes",
+   "owner": "Gwen",
+   "deadline": null,
+   "type": "implicit",
+   "lines": [
+    3
+   ],
+   "optional": true
+  },
+  {
+   "action": "Schedule final interviews for the open role",
+   "owner": "Uma",
+   "deadline": "2026-12-11",
+   "type": "explicit",
+   "lines": [
+    8
+   ]
+  },
+  {
+   "action": "Write up the on-call proposal",
+   "owner": "Theo",
+   "deadline": null,
+   "type": "explicit",
+   "lines": [
+    9
+   ]
+  }
+ ]
+}

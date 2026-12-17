@@ -1,0 +1,58 @@
+{
+ "title": "Sprint planning",
+ "series": "sprint",
+ "meeting_date": "2026-11-02",
+ "synthetic": true,
+ "actions": [
+  {
+   "action": "Build the new search indexer",
+   "owner": "Raj",
+   "deadline": "2026-11-06",
+   "type": "explicit",
+   "lines": [
+    2,
+    3
+   ]
+  },
+  {
+   "action": "Pair with Raj on the ranking part",
+   "owner": "Mei",
+   "deadline": null,
+   "type": "implicit",
+   "lines": [
+    4,
+    5
+   ]
+  },
+  {
+   "action": "Fix the proration billing bug",
+   "owner": "Mei",
+   "deadline": "2026-11-11",
+   "type": "explicit",
+   "lines": [
+    8,
+    9,
+    10
+   ]
+  },
+  {
+   "action": "Update the roadmap doc",
+   "owner": "Ava",
+   "deadline": "2026-11-02",
+   "type": "explicit",
+   "lines": [
+    11
+   ]
+  },
+  {
+   "action": "Look at the flaky payment webhook tests",
+   "owner": "Carlos",
+   "deadline": null,
+   "type": "implicit",
+   "lines": [
+    14
+   ]
+  }
+ ],
+ "quick": true
+}

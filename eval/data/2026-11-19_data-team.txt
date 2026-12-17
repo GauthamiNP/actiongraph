@@ -1,0 +1,12 @@
+Lars: Quick one today. The pipeline backfill finished overnight.
+Amara: Nice. The dashboards still show the old numbers though.
+Lars: Cache. I'll clear it right after this.
+Amara: Also the churn model needs retraining with the new data.
+Lars: That's a big job. Amara, could you scope it?
+Amara: I can scope it, but someone else has to build it.
+Lars: Fair. Scope by next week?
+Amara: Next week works.
+Dev: I'll build it once the scope's ready, probably December.
+Lars: Great. Data retention policy, we decided to keep raw events for 90 days.
+Dev: Yep, 90 days.
+Amara: I'll update the retention config tomorrow then.

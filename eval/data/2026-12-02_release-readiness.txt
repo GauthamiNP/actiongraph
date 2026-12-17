@@ -1,0 +1,13 @@
+Jin: Release is Monday. Status check.
+Paula: QA signed off, except two bugs.
+Jin: Who has those?
+Marco: Both mine. I'll fix them by tomorrow.
+Jin: Release notes?
+Paula: I wrote them last week, they just need review.
+Jin: I'll review them tonight.
+Marco: Do we need a feature flag for the new export?
+Jin: Yes, ship it behind a flag, default off.
+Marco: Okay, I'll add the flag too, same timeline.
+Paula: And the rollback plan?
+Jin: Paula, can you dry-run the rollback Friday?
+Paula: Yes, Friday morning.

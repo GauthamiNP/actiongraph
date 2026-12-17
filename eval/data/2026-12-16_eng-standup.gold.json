@@ -1,0 +1,36 @@
+{
+ "title": "Engineering standup",
+ "series": "standup",
+ "meeting_date": "2026-12-16",
+ "synthetic": true,
+ "actions": [
+  {
+   "action": "Chase the partner for the API key",
+   "owner": "Ben",
+   "deadline": null,
+   "type": "explicit",
+   "lines": [
+    3
+   ]
+  },
+  {
+   "action": "Write a handoff note for the deploy script",
+   "owner": "Diego",
+   "deadline": "2026-12-16",
+   "type": "explicit",
+   "lines": [
+    5,
+    6
+   ]
+  },
+  {
+   "action": "Look at CI caching",
+   "owner": "Chloe",
+   "deadline": null,
+   "type": "implicit",
+   "lines": [
+    8
+   ]
+  }
+ ]
+}

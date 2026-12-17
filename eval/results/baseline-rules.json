@@ -1,42 +1,62 @@
 {
   "extractor": "baseline-rules",
   "strict_owner": false,
+  "subset": "quick",
+  "n_meetings": 5,
   "overall": {
-    "precision": 0.767,
-    "recall": 0.892,
-    "f1": 0.825,
-    "tp": 33,
-    "fp": 10,
-    "fn": 4
+    "precision": 0.833,
+    "recall": 0.87,
+    "f1": 0.851,
+    "tp": 20,
+    "fp": 4,
+    "fn": 3
   },
   "explicit": {
-    "precision": 0.743,
-    "recall": 0.84,
-    "f1": 0.788,
-    "tp": 21,
-    "fp": 9,
-    "fn": 4
-  },
-  "implicit": {
-    "precision": 0.875,
+    "precision": 0.824,
     "recall": 1.0,
-    "f1": 0.933,
+    "f1": 0.903,
     "tp": 12,
-    "fp": 1,
+    "fp": 3,
     "fn": 0
   },
+  "implicit": {
+    "precision": 0.857,
+    "recall": 0.727,
+    "f1": 0.787,
+    "tp": 8,
+    "fp": 1,
+    "fn": 3
+  },
   "hallucination_rate": 0.0,
-  "n_predicted": 43,
+  "n_predicted": 24,
   "matched_accuracy": {
     "owner": 1.0,
-    "deadline": 0.606,
-    "type": 0.788
+    "deadline": 0.65,
+    "type": 0.8
   },
   "review_routing": {
-    "false_positives_sent_to_review": 0.1,
-    "true_positives_auto_accepted": 0.788
+    "false_positives_sent_to_review": 0.25,
+    "true_positives_auto_accepted": 0.7
   },
   "per_meeting": [
+    {
+      "meeting": "2026-11-02_sprint-planning.txt",
+      "precision": 1.0,
+      "recall": 0.8,
+      "f1": 0.889,
+      "tp": 4,
+      "fp": 0,
+      "fn": 1
+    },
+    {
+      "meeting": "2026-11-17_marketing-sync.txt",
+      "precision": 1.0,
+      "recall": 0.75,
+      "f1": 0.857,
+      "tp": 3,
+      "fp": 0,
+      "fn": 1
+    },
     {
       "meeting": "2026-12-01_platform-weekly.txt",
       "precision": 0.833,
@@ -56,61 +76,39 @@
       "fn": 0
     },
     {
-      "meeting": "2026-12-04_hiring-sync.txt",
-      "precision": 0.667,
-      "recall": 1.0,
-      "f1": 0.8,
-      "tp": 4,
-      "fp": 2,
-      "fn": 0
-    },
-    {
-      "meeting": "2026-12-08_platform-weekly.txt",
+      "meeting": "2026-12-07_research-sync.txt",
       "precision": 1.0,
-      "recall": 1.0,
-      "f1": 1.0,
-      "tp": 5,
-      "fp": 0,
-      "fn": 0
-    },
-    {
-      "meeting": "2026-12-09_customer-escalation.txt",
-      "precision": 1.0,
-      "recall": 0.8,
-      "f1": 0.889,
-      "tp": 4,
-      "fp": 0,
-      "fn": 1
-    },
-    {
-      "meeting": "2026-12-10_design-review.txt",
-      "precision": 1.0,
-      "recall": 1.0,
-      "f1": 1.0,
-      "tp": 4,
-      "fp": 0,
-      "fn": 0
-    },
-    {
-      "meeting": "2026-12-11_quarterly-planning.txt",
-      "precision": 0.5,
-      "recall": 0.6,
-      "f1": 0.545,
-      "tp": 3,
-      "fp": 3,
-      "fn": 2
-    },
-    {
-      "meeting": "2026-12-14_support-triage.txt",
-      "precision": 0.75,
       "recall": 0.75,
-      "f1": 0.75,
+      "f1": 0.857,
       "tp": 3,
-      "fp": 1,
+      "fp": 0,
       "fn": 1
     }
   ],
   "errors": [
+    {
+      "meeting": "2026-11-02_sprint-planning.txt",
+      "kind": "missed",
+      "action": "Look at the flaky payment webhook tests",
+      "owner": "Carlos",
+      "deadline": null,
+      "type": "implicit",
+      "lines": [
+        14
+      ]
+    },
+    {
+      "meeting": "2026-11-17_marketing-sync.txt",
+      "kind": "missed",
+      "action": "Handle the landing page",
+      "owner": "Zoe",
+      "deadline": null,
+      "type": "implicit",
+      "lines": [
+        3,
+        4
+      ]
+    },
     {
       "meeting": "2026-12-01_platform-weekly.txt",
       "kind": "false_positive",
@@ -168,138 +166,15 @@
       "confidence": 0.8
     },
     {
-      "meeting": "2026-12-04_hiring-sync.txt",
-      "kind": "false_positive",
-      "action": "True, but I'll bring it up with finance anyway.",
-      "owner": "Nina",
-      "deadline": null,
-      "type": "explicit",
-      "lines": [
-        9
-      ],
-      "fabricated": false,
-      "needs_review": false,
-      "confidence": 0.8
-    },
-    {
-      "meeting": "2026-12-04_hiring-sync.txt",
-      "kind": "false_positive",
-      "action": "I'll shorten it.",
-      "owner": "Omar",
-      "deadline": null,
-      "type": "explicit",
-      "lines": [
-        11
-      ],
-      "fabricated": false,
-      "needs_review": false,
-      "confidence": 0.8
-    },
-    {
-      "meeting": "2026-12-09_customer-escalation.txt",
+      "meeting": "2026-12-07_research-sync.txt",
       "kind": "missed",
-      "action": "Offer one month credit during the call",
-      "owner": "Hana",
-      "deadline": "2026-12-10",
-      "type": "explicit",
+      "action": "Rerun the baselines",
+      "owner": "Ken",
+      "deadline": null,
+      "type": "implicit",
       "lines": [
         7,
         8
-      ]
-    },
-    {
-      "meeting": "2026-12-11_quarterly-planning.txt",
-      "kind": "false_positive",
-      "action": "Let me be honest, I'll say this up front: Q1 is overcommitted.",
-      "owner": "Ines",
-      "deadline": null,
-      "type": "explicit",
-      "lines": [
-        1
-      ],
-      "fabricated": false,
-      "needs_review": false,
-      "confidence": 0.8
-    },
-    {
-      "meeting": "2026-12-11_quarterly-planning.txt",
-      "kind": "false_positive",
-      "action": "I'll be out the first week of January too, so plan around that.",
-      "owner": "Mark",
-      "deadline": null,
-      "type": "explicit",
-      "lines": [
-        2
-      ],
-      "fabricated": false,
-      "needs_review": false,
-      "confidence": 0.8
-    },
-    {
-      "meeting": "2026-12-11_quarterly-planning.txt",
-      "kind": "false_positive",
-      "action": "I'll never get to the docs backlog at this rate, by the way.",
-      "owner": "Wei",
-      "deadline": null,
-      "type": "explicit",
-      "lines": [
-        11
-      ],
-      "fabricated": false,
-      "needs_review": false,
-      "confidence": 0.8
-    },
-    {
-      "meeting": "2026-12-11_quarterly-planning.txt",
-      "kind": "missed",
-      "action": "Drive the partner API and write the spec draft",
-      "owner": "Mark",
-      "deadline": "2026-12-18",
-      "type": "explicit",
-      "lines": [
-        4,
-        5,
-        6
-      ]
-    },
-    {
-      "meeting": "2026-12-11_quarterly-planning.txt",
-      "kind": "missed",
-      "action": "Own the billing provider migration",
-      "owner": "Carla",
-      "deadline": null,
-      "type": "explicit",
-      "lines": [
-        9,
-        10
-      ]
-    },
-    {
-      "meeting": "2026-12-14_support-triage.txt",
-      "kind": "false_positive",
-      "action": "Also heads up, I'm going to be on call this weekend so I'll be slower to respond.",
-      "owner": "Ahmed",
-      "deadline": null,
-      "type": "explicit",
-      "lines": [
-        15
-      ],
-      "fabricated": false,
-      "needs_review": false,
-      "confidence": 0.8
-    },
-    {
-      "meeting": "2026-12-14_support-triage.txt",
-      "kind": "missed",
-      "action": "Fix the CSV import encoding issue dropping accented rows",
-      "owner": "Felix",
-      "deadline": "2026-12-16",
-      "type": "explicit",
-      "lines": [
-        1,
-        2,
-        16,
-        17
       ]
     }
   ],

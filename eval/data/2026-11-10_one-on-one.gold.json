@@ -1,0 +1,39 @@
+{
+ "title": "One-on-one",
+ "series": "1on1",
+ "meeting_date": "2026-11-10",
+ "synthetic": true,
+ "actions": [
+  {
+   "action": "Message the data team lead about the schema review",
+   "owner": "Hiro",
+   "deadline": "2026-11-10",
+   "type": "explicit",
+   "lines": [
+    3,
+    4,
+    5
+   ]
+  },
+  {
+   "action": "Draft the conference talk abstract",
+   "owner": "Beth",
+   "deadline": null,
+   "type": "implicit",
+   "lines": [
+    7,
+    8
+   ]
+  },
+  {
+   "action": "Send the promo packet",
+   "owner": "Beth",
+   "deadline": "2026-11-18",
+   "type": "explicit",
+   "lines": [
+    9,
+    10
+   ]
+  }
+ ]
+}

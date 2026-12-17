@@ -1,0 +1,48 @@
+{
+ "title": "Marketing sync",
+ "series": "marketing",
+ "meeting_date": "2026-11-17",
+ "synthetic": true,
+ "actions": [
+  {
+   "action": "Get a rough cut of the video",
+   "owner": "Noah",
+   "deadline": "2026-11-20",
+   "type": "implicit",
+   "lines": [
+    2
+   ]
+  },
+  {
+   "action": "Handle the landing page",
+   "owner": "Zoe",
+   "deadline": null,
+   "type": "implicit",
+   "lines": [
+    3,
+    4
+   ]
+  },
+  {
+   "action": "Reach out to customers for quotes",
+   "owner": "Noah",
+   "deadline": null,
+   "type": "explicit",
+   "lines": [
+    5,
+    6
+   ]
+  },
+  {
+   "action": "Check that the UTM links work",
+   "owner": "Zoe",
+   "deadline": null,
+   "type": "implicit",
+   "lines": [
+    9,
+    10
+   ]
+  }
+ ],
+ "quick": true
+}

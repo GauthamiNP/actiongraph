@@ -1,0 +1,47 @@
+{
+ "title": "Data team",
+ "series": "data",
+ "meeting_date": "2026-11-19",
+ "synthetic": true,
+ "actions": [
+  {
+   "action": "Clear the dashboard cache",
+   "owner": "Lars",
+   "deadline": "2026-11-19",
+   "type": "explicit",
+   "lines": [
+    3
+   ]
+  },
+  {
+   "action": "Scope the churn model retraining",
+   "owner": "Amara",
+   "deadline": "2026-11-27",
+   "type": "explicit",
+   "lines": [
+    5,
+    6,
+    7,
+    8
+   ]
+  },
+  {
+   "action": "Build the churn model retraining",
+   "owner": "Dev",
+   "deadline": null,
+   "type": "implicit",
+   "lines": [
+    9
+   ]
+  },
+  {
+   "action": "Update the retention config to 90 days",
+   "owner": "Amara",
+   "deadline": "2026-11-20",
+   "type": "explicit",
+   "lines": [
+    12
+   ]
+  }
+ ]
+}

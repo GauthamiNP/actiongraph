@@ -1,0 +1,12 @@
+Ola: This is the review for Tuesday's outage. Timeline is in the doc.
+Sam: Root cause was the cert rotation job failing silently.
+Ola: Action items. First, alerting on the rotation job. Who owns that?
+Sam: Me. I'll add an alert by Wednesday.
+Pat: The runbook was out of date too. I'll fix it.
+Ola: Thanks Pat. We also said we'd do a game day for cert expiry.
+Pat: Yeah, we should. Not sure who'd run it.
+Ola: Let's decide that at the next ops sync.
+Sam: One more thing, I already paged the vendor about the silent failure, they're investigating.
+Ola: Good. I'll publish this review to the eng channel by end of day.
+Pat: Should customers get a status page update?
+Ola: Support already posted one. We're done, thanks.

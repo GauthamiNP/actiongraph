@@ -350,13 +350,22 @@ class ProcessedAction:
 
 
 def score_action(item: ActionItem, utts: List[Utterance], threshold: float = REVIEW_THRESHOLD) -> ProcessedAction:
+    from .evidence import match_participant
+
     reasons: List[str] = []
     people = {p.lower() for p in participants(utts)}
+    if item.owner and item.owner.lower() not in people:
+        fixed = match_participant(item.owner, participants(utts))
+        if fixed:
+            item.owner = fixed  # "Priya (accepted)" / "priya" -> "Priya"
     conf = max(0.0, min(1.0, item.confidence))
 
     results = [ground_quote(e.quote, e.line, utts) for e in item.evidence]
     grounded = bool(results) and all(r.grounded for r in results)
     lines = [r.line for r in results if r.line]
+    if any(r.fuzzy for r in results):
+        reasons.append("evidence is near-verbatim, not exact")
+        conf *= 0.9
     if not item.evidence:
         reasons.append("no evidence cited")
     elif not grounded:

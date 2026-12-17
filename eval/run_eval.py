@@ -137,9 +137,19 @@ def evaluate(extractor, strict_owner: bool = False, verbose: bool = False, quick
 
         preds = []
         for item in result.action_items:
-            scored = score_action(item, utts)
-            lines = [r.line for r in (ground_quote(e.quote, e.line, utts) for e in item.evidence) if r.line]
-            fabricated = (not scored.grounded) or (item.owner is not None and item.owner.lower() not in people)
+            scored = score_action(item, utts)  # also normalises the owner name
+            grounding = [ground_quote(e.quote, e.line, utts) for e in item.evidence]
+            lines = [r.line for r in grounding if r.line]
+            why = []
+            if not scored.grounded:
+                bad = [e.quote for e, r in zip(item.evidence, grounding) if not r.grounded]
+                why.append("quote not in transcript: " + " | ".join(bad) if bad else "no evidence")
+            if item.owner is not None and item.owner.lower() not in people:
+                why.append(f"owner not a participant: {item.owner}")
+            fabricated = bool(why)
+            if fabricated:
+                errors.append({"meeting": os.path.basename(path), "kind": "hallucination",
+                               "action": item.action, "owner": item.owner, "why": why})
             preds.append({"action": item.action, "owner": item.owner, "deadline": item.deadline,
                           "type": item.commitment_type.value, "lines": lines, "fabricated": fabricated,
                           "needs_review": scored.needs_review, "confidence": scored.final_confidence})
@@ -223,7 +233,8 @@ def main():
     print(fmt(r))
     if args.verbose:
         for e in r["errors"]:
-            print(f"  [{e['kind']}] {e['meeting']}: {e.get('owner')} | {e['action']}")
+            print(f"  [{e['kind']}] {e['meeting']}: {e.get('owner')} | {e['action']}"
+                  + (f"  <- {'; '.join(e['why'])}" if e.get("why") else ""))
     if args.out:
         os.makedirs(os.path.dirname(args.out) or ".", exist_ok=True)
         json.dump(r, open(args.out, "w"), indent=2)

@@ -136,7 +136,7 @@ A missed commitment and an invented one are both costly in a task tracker, so I 
 
 1. **Numbered transcript.** Every utterance gets a line id (`[L12] Priya: ...`). The model must cite line ids and copy quotes verbatim.
 2. **Schema-constrained output.** The response is constrained to the `MeetingExtraction` JSON schema, so there is no regex or "find the JSON in the reply" step.
-3. **Grounding check.** Each quote is normalised (case, punctuation, curly quotes) and must be a substring of the cited line; a wrong line number is corrected rather than rejected, but a quote that appears nowhere marks the item as a hallucination, caps its confidence at 0.2 and forces review.
+3. **Grounding check.** Each quote is normalised (case, punctuation, curly quotes) and must be a substring of the cited line; a wrong line number is corrected rather than rejected. Copied line prefixes (`[L6] Priya:`) are stripped, fragments joined with "..." are checked piece by piece, and a near-verbatim quote (a word or two changed) is accepted but marked for review. A quote that appears nowhere marks the item as a hallucination, caps its confidence at 0.2 and forces review.
 4. **Confidence is not just the model's opinion.** Final confidence = model confidence, then reduced for: no owner, owner who is not a speaker, an unresolved deadline phrase, an implicit commitment, or ambiguity notes from the model. Every reason is stored and shown in the review queue.
 5. **Carry-over is guarded.** A status change for an earlier action is applied only if the model references an id it was actually given and its evidence is grounded.
 

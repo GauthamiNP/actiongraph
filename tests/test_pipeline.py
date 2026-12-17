@@ -195,3 +195,19 @@ def test_auto_falls_back_when_ollama_model_missing(monkeypatch, capsys):
     assert "not pulled" in capsys.readouterr().err
     monkeypatch.setattr(ex, "ollama_models", lambda host=None: ["qwen3:8b"])
     assert ex.get_extractor().name.startswith("ollama:")
+
+
+def test_grounding_handles_prefixes_ellipses_and_near_verbatim():
+    u = parse_text(T1)
+    assert ground_quote("[L2] Priya: Sure, I'll have the runbook done by Thursday.", 2, u).grounded
+    assert ground_quote("Priya: I'll have the runbook done", 2, u).grounded
+    assert ground_quote("Sure ... done by Thursday", 2, u).grounded
+    r = ground_quote("I will have the runbook done by Thursday", 2, u)
+    assert r.grounded and r.fuzzy
+    assert not ground_quote("I'll migrate the whole database tonight", 2, u).grounded
+
+
+def test_owner_names_are_normalised():
+    u = parse_text(T1)
+    p = score_action(_item(owner="Priya (accepted request)"), u)
+    assert p.item.owner == "Priya" and not any("not a speaker" in r for r in p.review_reasons)

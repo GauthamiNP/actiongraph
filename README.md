@@ -166,15 +166,22 @@ I put together a labelled set (`eval/data/*.gold.json`) of **20 meetings with 81
 
 **Results so far.** Full numbers are in [`eval/RESULTS.md`](eval/RESULTS.md) (full set) and [`eval/RESULTS-quick.md`](eval/RESULTS-quick.md) (quick subset), which `eval/benchmark.py` regenerates.
 
-| extractor | set | F1 | explicit F1 | implicit F1 | hallucination | deadline acc |
-|---|---|---|---|---|---|---|
-| rule-based baseline | full (20) | 0.881 | 0.883 | 0.892 | 0.000 | 0.58 |
-| rule-based baseline | quick (5) | 0.851 | 0.903 | 0.787 | 0.000 | 0.65 |
-| Ollama `qwen3:1.7b` (tiny model, CPU only) | quick (5) | 0.739 | 0.750 | 0.727 | 0.043 | 0.53 |
+| extractor | set | F1 | P | R | explicit F1 | implicit F1 | hallucination | owner acc | deadline acc |
+|---|---|---|---|---|---|---|---|---|---|
+| rule-based baseline | full (20) | 0.881 | 0.851 | 0.914 | 0.883 | 0.892 | 0.000 | 1.00 | 0.58 |
+| rule-based baseline | quick (5) | 0.851 | 0.833 | 0.870 | 0.903 | 0.787 | 0.000 | 1.00 | 0.65 |
+| **Ollama `qwen3:8b`** (free, local, MacBook Air) | quick (5) | **0.958** | 0.920 | **1.000** | 1.000 | 0.500 | 0.000 | 1.00 | 0.65 |
+| Ollama `qwen3:1.7b` (tiny model, CPU smoke test) | quick (5) | 0.739 | 0.739 | 0.739 | 0.750 | 0.727 | 0.043 | 0.94 | 0.53 |
 
-The tiny-model row is a smoke test I ran on a machine without a GPU (about 80 s per meeting). It shows the LLM path works end to end. Its useful signal is review routing: 83% of its false positives went to the review queue, versus 25% for the baseline. The default `qwen3:8b` on a Mac is the real comparison, and running `python eval/benchmark.py --quick baseline ollama` adds it to `eval/RESULTS-quick.md`.
+What `qwen3:8b` did on the 5-meeting quick set (23 gold action items, 25 predicted), about 2.5 minutes per meeting on my MacBook Air:
+- **It found every action item** (recall 1.000), explicit and implicit, and every owner was right.
+- **The 2 false positives were both unowned "someone should" ideas** ("write a postmortem", "look at the build time"). It left their owner empty, and the confidence gate sent both to the review queue; 96% of the correct items were auto-accepted.
+- **No hallucinated evidence.** My first run reported 44%, but that was mostly my checker being too strict rather than the model making things up. I changed it to accept a copied `[L6] Priya:` prefix, fragments joined with "...", near-verbatim quotes (flagged for review) and an owner written as the text "null". After that, the only remaining flag was the "null" owner, which now counts as unassigned, so the rate is 0 of 25.
+- **The weak spot is the explicit/implicit label.** It labelled most implicit commitments ("I can take a look") as explicit, so the type is right only 57% of the time. Implicit precision is 0.33 for that reason, and implicit F1 is 0.50, even though it found all 11 implicit items. Deadlines are right 65% of the time.
 
-What I take from these so far: the baseline looks strong on F1 because my matching is lenient (any overlap with the gold evidence lines counts) and because it simply copies sentences, so it can't hallucinate. Its weak spots are deadlines (58% right) and summaries, decisions and blockers, which it doesn't produce at all. Because the set is small and synthetic, I treat differences of a few points as noise. Next I'd add real meetings, for example excerpts from the AMI meeting corpus (CC BY 4.0), and a stricter matching mode that also checks the action text.
+I haven't run `qwen3:8b` on the full 20-meeting set yet, so treat these as early numbers from 5 meetings.
+
+What I take from these so far: on this quick set the LLM beats the baseline at finding commitments and writing clean action items, and the evidence check keeps it honest. The baseline's F1 looks high partly because my matching is lenient (any overlap with the gold evidence lines counts) and because it copies sentences, so it can't hallucinate; it gets deadlines wrong more often and produces no summaries, decisions or blockers. Because the set is small and synthetic, I treat differences of a few points as noise. Next I'd fix the implicit/explicit labelling in the prompt, run the full set, and add real meetings, for example excerpts from the AMI meeting corpus (CC BY 4.0).
 
 ## Docker
 

@@ -353,6 +353,8 @@ def score_action(item: ActionItem, utts: List[Utterance], threshold: float = REV
     from .evidence import match_participant
 
     reasons: List[str] = []
+    if item.owner is not None and item.owner.strip().lower() in ("", "null", "none", "unknown", "n/a", "tbd"):
+        item.owner = None  # small models sometimes write the string "null"
     people = {p.lower() for p in participants(utts)}
     if item.owner and item.owner.lower() not in people:
         fixed = match_participant(item.owner, participants(utts))

@@ -59,7 +59,8 @@ def prf(tp: int, fp: int, fn: int, tp_pred: int | None = None) -> dict:
     p = tpp / (tpp + fp) if tpp + fp else 0.0
     r = tp / (tp + fn) if tp + fn else 0.0
     f = 2 * p * r / (p + r) if p + r else 0.0
-    return {"precision": round(p, 3), "recall": round(r, 3), "f1": round(f, 3), "tp": tp, "fp": fp, "fn": fn}
+    return {"precision": round(p, 3), "recall": round(r, 3), "f1": round(f, 3), "tp": tp, "fp": fp, "fn": fn,
+            "tp_pred": tpp}
 
 
 def match(preds: list, gold: list, strict_owner: bool) -> list:
@@ -205,10 +206,12 @@ def evaluate(extractor, strict_owner: bool = False, verbose: bool = False, quick
 
 def fmt(r: dict) -> str:
     rows = [f"Extractor: {r['extractor']}  ({r['n_meetings']} meetings, {r['subset']} set; strict owner: {r['strict_owner']})", "",
-            f"{'slice':<10}{'P':>8}{'R':>8}{'F1':>8}{'TP':>6}{'FP':>6}{'FN':>6}"]
+            f"{'slice':<10}{'P':>8}{'R':>8}{'F1':>8}{'TP(p)':>7}{'FP':>5}{'TP(r)':>7}{'FN':>5}"]
     for k in ("overall", "explicit", "implicit"):
         m = r[k]
-        rows.append(f"{k:<10}{m['precision']:>8.3f}{m['recall']:>8.3f}{m['f1']:>8.3f}{m['tp']:>6}{m['fp']:>6}{m['fn']:>6}")
+        rows.append(f"{k:<10}{m['precision']:>8.3f}{m['recall']:>8.3f}{m['f1']:>8.3f}"
+                    f"{m['tp_pred']:>7}{m['fp']:>5}{m['tp']:>7}{m['fn']:>5}")
+    rows.append("TP(p) counts hits by predicted type (precision), TP(r) by gold type (recall).")
     a, rr = r["matched_accuracy"], r["review_routing"]
     rows += ["", f"Hallucination rate: {r['hallucination_rate']:.3f}  ({r['n_predicted']} predicted items)",
              f"Matched accuracy: owner={a['owner']}  deadline={a['deadline']}  type={a['type']}",

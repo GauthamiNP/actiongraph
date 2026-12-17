@@ -211,3 +211,9 @@ def test_owner_names_are_normalised():
     u = parse_text(T1)
     p = score_action(_item(owner="Priya (accepted request)"), u)
     assert p.item.owner == "Priya" and not any("not a speaker" in r for r in p.review_reasons)
+
+
+def test_string_null_owner_is_unassigned_not_hallucinated():
+    u = parse_text(T1)
+    p = score_action(_item(owner="null"), u)
+    assert p.item.owner is None and "no owner" in p.review_reasons

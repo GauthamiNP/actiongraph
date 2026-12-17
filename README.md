@@ -22,7 +22,11 @@ My goal with this project was to practise LLM application engineering end to end
 
 ## Screenshots
 
-These show the dashboard after I loaded my 8 labelled meetings. I used the rule-based baseline extractor for these, so the action text is the raw sentence and there are no summaries or decisions. An LLM extractor fills those in.
+**The dashboard running on my Mac** with a free local model (Ollama, `qwen3:8b`) after ingesting the two sample platform meetings. The LLM writes clean action titles, resolves deadlines, flags overdue items and extracts decisions:
+
+![ActionGraph dashboard with Ollama](docs/screenshots/dashboard-ollama.png)
+
+The tabs below were captured with the rule-based baseline extractor on the labelled meetings, so action text there is the raw sentence.
 
 **Action items**, with overdue ones flagged and filters for owner, status and commitment type:
 
